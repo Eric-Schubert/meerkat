@@ -74,6 +74,7 @@ public sealed class OverlayShell(
         panel.CloseRequested += (_, _) => SetPanelOpen(false);
         statusBar.PanelToggleRequested += (_, _) => TogglePanel();
         statusBar.WidgetRequested += (_, widgetId) => ShowWidget(widgetId);
+        statusBar.ActionRequested += (_, card) => RunAlertAction(card);
         statusBar.SetHiddenAlerts(settings.Current.HiddenAlerts);
         statusBar.HiddenAlertsChanged += (_, _) => SaveHiddenAlerts();
         panel.SettingsRequested += (_, _) => OpenSettings();
@@ -288,12 +289,41 @@ public sealed class OverlayShell(
             return;
         }
 
+        ShowActionSearch();
+    }
+
+    private ActionPaletteViewModel ShowActionSearch()
+    {
         var viewModel = new ActionPaletteViewModel(CollectActions(), [.. settings.Current.RecentActions]);
         viewModel.ActionUsed += (_, key) => RememberAction(key);
         viewModel.WidgetRequested += (_, widgetId) => ShowWidget(widgetId);
         _paletteWindow = new ActionPaletteWindow(viewModel);
         _paletteWindow.Closed += (_, _) => _paletteWindow = null;
         _paletteWindow.Show();
+        return viewModel;
+    }
+
+    /// <summary>
+    /// Does what the button of a card offers. The action search does it, begun at the action, so that a
+    /// card asks and answers exactly as the search would. An action the widget no longer offers leads to
+    /// the page of the widget instead, where the user sees why.
+    /// </summary>
+    private void RunAlertAction(AlertCardViewModel card)
+    {
+        if (card.Action is not { } action)
+        {
+            return;
+        }
+
+        // A search that is open belongs to something else the user was about to do.
+        _paletteWindow?.Close();
+
+        // Begun only once the window listens, as an action may be over before it returns.
+        if (!ShowActionSearch().Start(card.WidgetId, action.ActionId, action.TargetId))
+        {
+            _paletteWindow?.Close();
+            ShowWidget(card.WidgetId);
+        }
     }
 
     private List<PaletteAction> CollectActions()

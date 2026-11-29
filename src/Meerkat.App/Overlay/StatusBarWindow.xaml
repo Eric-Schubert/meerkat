@@ -179,6 +179,21 @@
                 </Grid>
             </Border>
             </Button>
+            <!-- What the card offers to do about its alert; like the button that puts it away, it shows with the pointer. -->
+            <Button x:Name="Act"
+                    Style="{StaticResource Overlay.Button}"
+                    Content="{Binding Action.Label}"
+                    Focusable="False"
+                    FontSize="11"
+                    Height="22"
+                    Padding="9,0"
+                    Margin="0,0,38,0"
+                    Background="{StaticResource Overlay.SurfaceRaised}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed"
+                    Command="{Binding DataContext.RunAlertActionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}" />
             <!-- Lies on top of the card instead of inside it, so that clicking it does not open the widget as well. -->
             <Button x:Name="Dismiss"
                     Style="{StaticResource Overlay.IconButton}"
@@ -199,6 +214,13 @@
                     <Setter TargetName="Dismiss" Property="Visibility" Value="Visible" />
                     <Setter TargetName="Age" Property="Visibility" Value="Hidden" />
                 </Trigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsMouseOver, ElementName=CardRoot}" Value="True" />
+                        <Condition Binding="{Binding HasAction}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Act" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Severity}" Value="Warning">
                     <Setter TargetName="Badge" Property="Fill" Value="{StaticResource Overlay.Warning}" />
                 </DataTrigger>

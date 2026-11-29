@@ -260,30 +260,34 @@ public sealed partial class HostViewModel : ObservableObject
     /// <summary>Derives severity and alerts from the current state and remembers since when each problem exists.</summary>
     private void UpdateProblems(DateTimeOffset now)
     {
-        var problems = new List<(string Key, WidgetSeverity Severity, string Title, string Detail)>();
+        var problems = new List<(string Key, WidgetSeverity Severity, string Title, string Detail, WidgetAlertAction? Action)>();
+
+        // What can be done from a card: ask again whether the server answers, or go and look at it.
+        var check = new WidgetAlertAction("Check now", ServerWidgetViewModel.CheckActionId);
+        var terminal = new WidgetAlertAction("Terminal", ServerWidgetViewModel.TerminalActionId, Host.Id);
         switch (State)
         {
             case HostState.Unreachable:
-                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name} is not reachable", _failureReason));
+                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name} is not reachable", _failureReason, check));
                 break;
             case HostState.AuthenticationFailed:
-                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name}: sign-in failed", _failureReason));
+                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name}: sign-in failed", _failureReason, check));
                 break;
             case HostState.HostKeyChanged:
-                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name}: host key has changed", "Verify the new key in the panel"));
+                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name}: host key has changed", "Verify the new key in the panel", null));
                 break;
             case HostState.HostKeyUnknown:
-                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name}: host key is not trusted yet", "Trust the key in the panel"));
+                problems.Add((ConnectionProblemKey, WidgetSeverity.Error, $"{Name}: host key is not trusted yet", "Trust the key in the panel", null));
                 break;
             case HostState.Online:
                 if (DiskSeverity != WidgetSeverity.Ok)
                 {
-                    problems.Add((DiskProblemKey, DiskSeverity, $"{Name}: disk {DiskPercent.ToString("0", CultureInfo.CurrentCulture)} % full", DiskText));
+                    problems.Add((DiskProblemKey, DiskSeverity, $"{Name}: disk {DiskPercent.ToString("0", CultureInfo.CurrentCulture)} % full", DiskText, terminal));
                 }
 
                 problems.AddRange(Services
                     .Where(service => !service.IsActive)
-                    .Select(service => ($"service:{service.Name}", WidgetSeverity.Warning, $"{Name}: {service.Name} is {service.StateText}", "systemd service")));
+                    .Select(service => ($"service:{service.Name}", WidgetSeverity.Warning, $"{Name}: {service.Name} is {service.StateText}", "systemd service", (WidgetAlertAction?)terminal)));
                 break;
         }
 
@@ -297,7 +301,7 @@ public sealed partial class HostViewModel : ObservableObject
             _problemsSince.TryAdd(problem.Key, now);
         }
 
-        Alerts = [.. problems.Select(problem => new WidgetAlert(problem.Severity, problem.Title, problem.Detail, _problemsSince[problem.Key]))];
+        Alerts = [.. problems.Select(problem => new WidgetAlert(problem.Severity, problem.Title, problem.Detail, _problemsSince[problem.Key]) { Action = problem.Action })];
         var severity = problems.Count == 0 ? WidgetSeverity.Ok : problems.Max(problem => problem.Severity);
 
         // A host that needs attention opens itself; one that recovered folds away again.

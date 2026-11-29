@@ -15,6 +15,9 @@ public sealed partial class ServerWidgetViewModel(
     IOverlayCommands overlayCommands,
     TimeProvider timeProvider) : ObservableObject
 {
+    public const string TerminalActionId = "open-terminal";
+    public const string CheckActionId = "check-servers";
+
     private const string StatusLabel = "Server";
 
     private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(5);
@@ -102,7 +105,7 @@ public sealed partial class ServerWidgetViewModel(
     [
         new()
         {
-            Id = "open-terminal",
+            Id = TerminalActionId,
             Title = "Open SSH terminal",
             TargetPrompt = "Choose a server …",
             Targets = () =>
@@ -136,7 +139,7 @@ public sealed partial class ServerWidgetViewModel(
         },
         new()
         {
-            Id = "check-servers",
+            Id = CheckActionId,
             Title = "Check all servers now",
             Run = async (_, _) =>
             {

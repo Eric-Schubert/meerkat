@@ -234,6 +234,66 @@ public sealed class ActionPaletteTests
         Assert.Equal(TimeSpan.Zero, Assert.Single(_closed));
     }
 
+    [Fact]
+    public void StartedAtAnAction_ItRunsWhatACardOffersWithoutASearch()
+    {
+        var palette = Create();
+
+        Assert.True(palette.Start("docker", "restart", "db"));
+
+        Assert.Equal(["restart db"], _ran);
+        Assert.Equal(PaletteStage.Succeeded, palette.Stage);
+        Assert.Equal("db was restarted", palette.Message);
+        Assert.Equal(["docker/restart"], _used);
+
+        var withoutTarget = Create();
+        Assert.True(withoutTarget.Start("docker", "scan", null));
+        Assert.Equal(["restart db", "scan"], _ran);
+    }
+
+    [Fact]
+    public async Task StartedAtAnAction_ItStillAsksWhatTheActionAsks()
+    {
+        var palette = Create();
+
+        Assert.True(palette.Start("docker", "stop", "db"));
+
+        Assert.Equal(PaletteStage.Confirmation, palette.Stage);
+        Assert.Equal("Stop db?", palette.Message);
+        Assert.Empty(_ran);
+
+        await palette.AcceptAsync();
+
+        Assert.Equal(["stop db"], _ran);
+    }
+
+    [Theory]
+    [InlineData("gone")]
+    [InlineData("prod-web")]
+    [InlineData(null)]
+    public void StartedAtAnAction_TheUserChoosesWhereTheTargetIsMissingOrNotAllowed(string? targetId)
+    {
+        var palette = Create();
+
+        Assert.True(palette.Start("docker", "restart", targetId));
+
+        Assert.Equal(PaletteStage.Targets, palette.Stage);
+        Assert.Equal("Restart container ›", palette.Chip);
+        Assert.Empty(_ran);
+    }
+
+    [Fact]
+    public void StartedAtAnActionThatIsNoLongerOffered_ItSaysSo()
+    {
+        var palette = Create();
+
+        Assert.False(palette.Start("docker", "prune", null));
+        Assert.False(palette.Start("git", "restart", "db"));
+
+        Assert.Equal(PaletteStage.Actions, palette.Stage);
+        Assert.Empty(_ran);
+    }
+
     private static string Text(PaletteRowViewModel row) => string.Concat(row.Title.Select(segment => segment.Text));
 
     private ActionPaletteViewModel Create(IReadOnlyList<string>? recent = null)

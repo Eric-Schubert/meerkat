@@ -5,6 +5,12 @@ namespace Meerkat.Widgets.Docker.ViewModels;
 /// <summary>What the Docker widget offers in the action search of the shell.</summary>
 internal static class DockerActions
 {
+    public const string StartContainerId = "start-container";
+    public const string ShowLogsId = "show-logs";
+
+    /// <summary>How a container is named as the target of an action: by where it runs and what it is.</summary>
+    public static string TargetId(string sourceId, string containerId) => $"{sourceId}/{containerId}";
+
     public static IReadOnlyList<WidgetAction> Create(DockerWidgetViewModel page, IOverlayCommands commands)
     {
         var actions = new List<WidgetAction>
@@ -12,7 +18,7 @@ internal static class DockerActions
             Control(page, ContainerOperation.Restart, "restart-container", "Restart container", _ => true),
             new()
             {
-                Id = "show-logs",
+                Id = ShowLogsId,
                 Title = "Show container logs",
                 TargetPrompt = "Choose a container …",
                 Targets = () => ListTargets(page, _ => true, changes: false),
@@ -30,7 +36,7 @@ internal static class DockerActions
                 },
             },
             Control(page, ContainerOperation.Stop, "stop-container", "Stop container", container => container.IsRunning),
-            Control(page, ContainerOperation.Start, "start-container", "Start container", container => !container.IsRunning),
+            Control(page, ContainerOperation.Start, StartContainerId, "Start container", container => !container.IsRunning),
         };
 
         if (page.Security is { } security && security.Sources.Any(source => source.IsScanned))
@@ -78,7 +84,7 @@ internal static class DockerActions
                 DescribeSource(source, changes),
                 [
                     .. source.Containers.Where(applies).Select(container => new WidgetActionTarget(
-                        $"{source.Id}/{container.Id}",
+                        TargetId(source.Id, container.Id),
                         container.Name,
                         container.Status,
                         container.StatusKind switch
@@ -102,7 +108,7 @@ internal static class DockerActions
     {
         foreach (var source in page.Sources)
         {
-            if (source.Containers.FirstOrDefault(container => $"{source.Id}/{container.Id}" == target?.Id) is { } container)
+            if (source.Containers.FirstOrDefault(container => TargetId(source.Id, container.Id) == target?.Id) is { } container)
             {
                 return (source, container);
             }

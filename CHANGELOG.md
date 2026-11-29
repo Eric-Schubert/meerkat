@@ -11,6 +11,13 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Cards offer what there is to do about them: start a crashed container or show its logs, run a
+  failed pipeline again, check a server that does not answer or open a terminal on it, and open the
+  status page of a disturbed service. The button shows when the pointer is on the card, and what it
+  starts asks and answers the way the action search does.
+- Widgets, plugins included, name the action of an alert in `WidgetAlert.Action`; the contracts for
+  widgets are at version 1.2.
+
 - Docker: a container that crashes is reported with a card, with its exit code or that it ran out of
   memory, and marked on the page with buttons for its logs and to start it again. A container that
   was stopped on request, or that finished its work, is not reported.

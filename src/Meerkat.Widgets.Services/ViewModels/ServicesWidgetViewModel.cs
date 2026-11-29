@@ -14,6 +14,8 @@ public sealed partial class ServicesWidgetViewModel(
     IOverlayCommands overlayCommands,
     TimeProvider timeProvider) : ObservableObject
 {
+    public const string StatusPageActionId = "open-status-page";
+
     private const string StatusLabel = "Services";
 
     private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(30);
@@ -97,7 +99,7 @@ public sealed partial class ServicesWidgetViewModel(
     [
         new()
         {
-            Id = "open-status-page",
+            Id = StatusPageActionId,
             Title = "Open status page",
             TargetPrompt = "Choose a service …",
             Targets = () =>

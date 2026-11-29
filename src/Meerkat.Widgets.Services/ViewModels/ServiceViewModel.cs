@@ -77,7 +77,10 @@ public sealed partial class ServiceViewModel(ServiceEndpoint endpoint) : Observa
             };
 
             // A disturbance of a service one depends on explains failures elsewhere, so it is shown at once.
-            return new WidgetAlert(Severity, $"{Name}: {StatusText}", detail, _problemSince ?? DateTimeOffset.Now, Prominent: true);
+            return new WidgetAlert(Severity, $"{Name}: {StatusText}", detail, _problemSince ?? DateTimeOffset.Now, Prominent: true)
+            {
+                Action = new WidgetAlertAction("Status page", ServicesWidgetViewModel.StatusPageActionId, Endpoint.Id),
+            };
         }
     }
 

@@ -80,6 +80,7 @@ public class GitWidgetViewModelTests
         Assert.Equal(2, viewModel.Alerts.Count);
         Assert.Equal(WidgetSeverity.Error, viewModel.Alerts[0].Severity);
         Assert.Equal("1 pipeline failed", viewModel.Alerts[0].Title);
+        Assert.Equal(new WidgetAlertAction("Run again", "retry-failed-pipeline"), viewModel.Alerts[0].Action);
         Assert.Equal("shop-core · feature/import", viewModel.Alerts[0].Detail);
         Assert.Equal(WidgetSeverity.Warning, viewModel.Alerts[1].Severity);
         Assert.Equal("2 reviews waiting for you", viewModel.Alerts[1].Title);
