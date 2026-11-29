@@ -9,28 +9,25 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-11-29
+
 ### Added
-
-- Notes: a search on the page shows the line a text was found in, also for the scratchpad, and
-  "Open note" in the action search finds notes by their text as well as by their title.
-- Widgets, plugins included, find further targets of an action for what was typed in
-  `WidgetAction.FindTargets`.
-
-- Action search: with several failed pipelines, "Run failed pipeline again" asks which one instead
-  of taking the latest. New actions open the log of a failed pipeline, at the job that failed where
-  the provider tells it, and check all services at once.
-
-- Cards offer what there is to do about them: start a crashed container or show its logs, run a
-  failed pipeline again, check a server that does not answer or open a terminal on it, and open the
-  status page of a disturbed service. The button shows when the pointer is on the card, and what it
-  starts asks and answers the way the action search does.
-- Widgets, plugins included, name the action of an alert in `WidgetAlert.Action`; the contracts for
-  widgets are at version 1.2.
 
 - Docker: a container that crashes is reported with a card, with its exit code or that it ran out of
   memory, and marked on the page with buttons for its logs and to start it again. A container that
   was stopped on request, or that finished its work, is not reported.
-
+- Cards offer what there is to do about them: start a crashed container or show its logs, run a
+  failed pipeline again, check a server that does not answer or open a terminal on it, and open the
+  status page of a disturbed service. The button shows when the pointer is on the card, and what it
+  starts asks and answers the way the action search does.
+- Action search: with several failed pipelines, "Run failed pipeline again" asks which one instead
+  of taking the latest. New actions open the log of a failed pipeline, at the job that failed where
+  the provider tells it, and check all services at once.
+- Notes: a search on the page shows the line a text was found in, also for the scratchpad, and
+  "Open note" in the action search finds notes by their text as well as by their title.
+- Widgets, plugins included, name the action of an alert in `WidgetAlert.Action` and find further
+  targets of an action for what was typed in `WidgetAction.FindTargets`; the contracts for widgets
+  are at version 1.2.
 - Releases state where they come from: GitHub attests that each download was built by the release
   workflow from the tagged commit, which `gh attestation verify` checks, and a release lists the
   packages Meerkat is made of in `Meerkat-<version>-sbom.cdx.json`.

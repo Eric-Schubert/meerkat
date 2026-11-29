@@ -20,7 +20,7 @@ maintained alongside it.
 ## What a release comes with
 
 - `SHA256SUMS.txt` with the checksum of every file of the release.
-- From the release after 1.11.0 on: a statement signed by GitHub that each download was built by the
+- From release 1.12.0 on: a statement signed by GitHub that each download was built by the
   release workflow of this repository from the tagged commit, and a list of the packages the
   application is made of (`Meerkat-<version>-sbom.cdx.json`).
 

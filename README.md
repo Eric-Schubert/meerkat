@@ -203,7 +203,7 @@ to take the file on trust, though:
 
 - **It is the file that was published.** Every release has a `SHA256SUMS.txt`. Compare it with
   `(Get-FileHash Meerkat-<version>-win-x64-setup.exe).Hash`.
-- **It was built from this source.** For releases after 1.11.0, GitHub states with its signature
+- **It was built from this source.** From release 1.12.0 on, GitHub states with its signature
   that a download was built by the release workflow of this repository from the tagged commit. The
   [GitHub CLI](https://cli.github.com) checks a file against that statement:
 
