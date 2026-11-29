@@ -321,6 +321,7 @@ public sealed class ActionPaletteTests
             []);
         palette.Query = "open";
         await palette.AcceptAsync();
+        searched.Clear();
 
         // Nothing typed yet: nothing to find, and the action is not asked.
         Assert.Equal(["Realm notes", "Ideas"], palette.Rows.Select(Text));
@@ -338,6 +339,59 @@ public sealed class ActionPaletteTests
         await palette.AcceptAsync();
 
         Assert.Equal(["Keycloak setup"], opened);
+    }
+
+    [Fact]
+    public async Task LookingForAnAction_AlsoListsWhatActionsFindForTheText()
+    {
+        var searched = new List<string>();
+        var opened = new List<string>();
+        var palette = new ActionPaletteViewModel(
+            [
+                new PaletteAction("docker", "Docker", string.Empty, new WidgetAction { Id = "prune", Title = "Remove stopped containers", Run = (_, _) => Task.FromResult(WidgetActionResult.Done) }),
+                new PaletteAction("notes", "Notes", string.Empty, new WidgetAction
+                {
+                    Id = "open",
+                    Title = "Open note",
+                    Targets = () => [new WidgetActionTargetGroup("Notes", [new("Ideas", "Ideas")])],
+                    FindTargets = text =>
+                    {
+                        searched.Add(text);
+                        return text.Contains("fail")
+                            ? throw new InvalidOperationException("The folder is gone")
+                            : [new WidgetActionTargetGroup("Found in the text", [.. Enumerable.Range(1, 8).Select(number => new WidgetActionTarget($"Note {number}", $"Note {number}", "stop the realm export"))])];
+                    },
+                    Run = (target, _) =>
+                    {
+                        opened.Add(target!.Id);
+                        return Task.FromResult(WidgetActionResult.Done);
+                    },
+                }),
+            ],
+            []);
+
+        // A single letter would find nearly every note.
+        palette.Query = "s";
+        Assert.Empty(searched);
+
+        // Actions first, then the first few of what was found, under what choosing them does.
+        palette.Query = " stop ";
+        Assert.Equal(["Remove stopped containers", "Note 1", "Note 2", "Note 3", "Note 4", "Note 5"], palette.Rows.Select(Text));
+        Assert.Equal(["DOCKER", "NOTES · OPEN NOTE", null, null, null, null], palette.Rows.Select(row => row.Group));
+        Assert.Equal("stop the realm export", palette.Rows[1].Hint);
+        Assert.Equal(["stop"], searched);
+
+        // A search that fails leaves the actions to choose from.
+        palette.Query = "fail";
+        Assert.Empty(palette.Rows);
+
+        // Text that only a note holds: Enter opens that note without asking for it again.
+        palette.Query = "realm";
+        Assert.Equal("Note 1", Text(palette.SelectedRow!));
+        palette.Move(1);
+        await palette.AcceptAsync();
+
+        Assert.Equal(["Note 2"], opened);
     }
 
     private static string Text(PaletteRowViewModel row) => string.Concat(row.Title.Select(segment => segment.Text));

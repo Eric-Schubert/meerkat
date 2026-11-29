@@ -24,7 +24,9 @@ public sealed class WidgetAction
     /// <summary>
     /// Finds further targets by what the user typed, for targets that are not found by their title
     /// alone, such as notes by their text. The search lists them after the targets of
-    /// <see cref="Targets"/> whose title matches. Called on the UI thread as the user types; keep it cheap.
+    /// <see cref="Targets"/> whose title matches, and offers the first of them already while the user
+    /// still looks for an action, where choosing one runs this action on it. Called on the UI thread as
+    /// the user types; keep it cheap.
     /// </summary>
     public Func<string, IReadOnlyList<WidgetActionTargetGroup>>? FindTargets { get; init; }
 
