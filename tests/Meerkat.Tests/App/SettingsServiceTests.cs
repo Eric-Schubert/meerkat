@@ -227,6 +227,22 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void SettingsViewModel_StoresHidingFromScreenCaptureAtOnce()
+    {
+        var applied = 0;
+        var viewModel = CreateViewModel(new SettingsService(FilePath));
+        viewModel.Applied += (_, _) => applied++;
+        Assert.True(viewModel.CanHideFromScreenCapture);
+        Assert.False(viewModel.HideFromScreenCapture);
+
+        viewModel.HideFromScreenCapture = true;
+
+        Assert.Equal(1, applied);
+        Assert.True(new SettingsService(FilePath).Current.HideFromScreenCapture);
+        Assert.True(CreateViewModel(new SettingsService(FilePath)).HideFromScreenCapture);
+    }
+
+    [Fact]
     public void SettingsViewModel_OpensTheSettingsFileOnRequest()
     {
         var opened = 0;

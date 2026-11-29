@@ -274,7 +274,9 @@ Open the settings from the tray icon or the gear button in the panel. There is n
 every change is stored and applied the moment you make it.
 
 - *General* holds what concerns Meerkat as a whole: starting with Windows, the opacity of the status
-  bar, the monitor Meerkat appears on, all hotkeys, and updates.
+  bar, the monitor Meerkat appears on, all hotkeys, and updates. *Hide Meerkat from screen sharing
+  and recordings* keeps all of its windows out of what others see of your screen, in a call or a
+  recording, while you go on seeing them; your own screenshots leave Meerkat out as well then.
 - *Machines* is where other machines are entered, once for all widgets: name, address, user, port
   and how to sign in. See [Other machines](#other-machines).
 - Every widget has a page of its own, with the switch that turns the widget on and off. A widget
