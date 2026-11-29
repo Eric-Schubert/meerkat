@@ -9,6 +9,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Changed
+
+- Action search: a text from a note is found right away, without choosing "Open note" first. The
+  notes that hold what was typed are listed below the actions, with the line it was found in, and
+  Enter opens the one selected. Plugins get the same for actions that set `WidgetAction.FindTargets`.
+
 ## [1.12.0] - 2026-11-29
 
 ### Added

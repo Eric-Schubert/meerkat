@@ -75,6 +75,12 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
     private const string RecentGroup = "RECENTLY USED";
     private const string SearchPlaceholder = "Search actions …";
 
+    /// <summary>From how many letters on the actions are asked what they find; fewer would find nearly everything.</summary>
+    private const int MinFindLength = 2;
+
+    /// <summary>How many finds of one action the first step shows; the action itself lists them all.</summary>
+    private const int MaxFoundPerAction = 5;
+
     /// <summary>How long a success stays to be read before the palette closes on its own.</summary>
     private static readonly TimeSpan SuccessDisplayTime = TimeSpan.FromMilliseconds(1300);
 
@@ -200,6 +206,11 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
     {
         switch (Stage)
         {
+            case PaletteStage.Actions when SelectedRow is { Action: { } finder, Target: { } found }:
+                // Found right from the first step: the action is chosen and has its target already.
+                _action = finder;
+                await ProceedAsync(finder, found);
+                break;
             case PaletteStage.Actions when SelectedRow?.Action is { } action:
                 Choose(action);
                 break;
@@ -378,6 +389,8 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
                 rows.Add(CreateRow(action, action.Area == area ? null : action.Area.ToUpperInvariant(), match));
                 area = action.Area;
             }
+
+            rows.AddRange(FindAcrossActions());
         }
 
         var takesText = rows.Count == 0 ? _actions.FirstOrDefault(action => action.Action.RunWithText is not null) : null;
@@ -452,6 +465,54 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
                     Hint = target.Unavailable is null ? target.Hint : string.Join(" · ", new[] { target.Hint, target.Unavailable }.Where(part => !string.IsNullOrEmpty(part))),
                     Severity = target.Severity,
                     IsAvailable = target.Unavailable is null,
+                    Target = target,
+                });
+                isFirst = false;
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// What the actions find for the text that was typed, without one of them having been chosen first:
+    /// who looks for a note by a word in it does not think of "Open note" before.
+    /// </summary>
+    private List<PaletteRowViewModel> FindAcrossActions()
+    {
+        var rows = new List<PaletteRowViewModel>();
+        var text = Query.Trim();
+        if (text.Length < MinFindLength)
+        {
+            return rows;
+        }
+
+        foreach (var action in _actions.Where(action => action.Action.FindTargets is not null))
+        {
+            IReadOnlyList<WidgetActionTargetGroup> groups;
+            try
+            {
+                groups = action.Action.FindTargets!(text);
+            }
+            catch (Exception)
+            {
+                // A search that fails finds nothing; the actions are still there to choose.
+                continue;
+            }
+
+            var listed = new HashSet<string>();
+            var isFirst = true;
+            foreach (var target in groups.SelectMany(group => group.Targets).Where(target => listed.Add(target.Id)).Take(MaxFoundPerAction))
+            {
+                rows.Add(new PaletteRowViewModel
+                {
+                    // Says what choosing the row does, as the action was not chosen by name.
+                    Group = isFirst ? $"{action.Area} · {action.Action.Title}".ToUpperInvariant() : null,
+                    Title = Segment(target.Title, []),
+                    Hint = target.Unavailable is null ? target.Hint : string.Join(" · ", new[] { target.Hint, target.Unavailable }.Where(part => !string.IsNullOrEmpty(part))),
+                    Icon = action.Icon,
+                    IsAvailable = target.Unavailable is null,
+                    Action = action,
                     Target = target,
                 });
                 isFirst = false;
