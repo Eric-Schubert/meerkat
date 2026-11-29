@@ -80,16 +80,22 @@ public sealed class NotesWidget(NotesWidgetViewModel viewModel, NotesSettingsPag
         {
             Id = "open-note",
             Title = "Open note",
-            TargetPrompt = "Choose a note …",
+            TargetPrompt = "Type a title or a text …",
             Targets = () => [new WidgetActionTargetGroup("Notes", [.. viewModel.Notes.Select(note => new WidgetActionTarget(note.Name, note.Title, note.DateText))])],
+
+            // A note is as often remembered by something in it as by its title.
+            FindTargets = text =>
+            [
+                new WidgetActionTargetGroup("Found in the text", [.. viewModel.Search(text).Select(found => new WidgetActionTarget(found.Name, found.Title, found.Snippet))]),
+            ],
             Run = (target, _) =>
             {
-                if (viewModel.Notes.FirstOrDefault(note => note.Name == target?.Id) is not { } note)
+                // By name, not from the list of the page, which a search there may have narrowed down.
+                if (target is null || !viewModel.Open(target.Id))
                 {
                     return Task.FromResult(WidgetActionResult.Failure($"{target?.Title ?? "The note"} is no longer there"));
                 }
 
-                viewModel.SelectCommand.Execute(note);
                 commands.ShowWidget(WidgetId);
                 return Task.FromResult(WidgetActionResult.Done);
             },

@@ -11,13 +11,24 @@ using Meerkat.Widgets.Notes.Storage;
 
 namespace Meerkat.Widgets.Notes.ViewModels;
 
-public sealed record NoteListItemViewModel(string Name, string Title, string DateText, bool IsScratchpad, bool IsSelected);
+/// <param name="Snippet">While searching: the line of the note the text was found in; null when only the title matched.</param>
+public sealed record NoteListItemViewModel(string Name, string Title, string DateText, bool IsScratchpad, bool IsSelected, string? Snippet = null)
+{
+    public bool HasSnippet => Snippet is not null;
+}
+
+/// <summary>A note whose text holds what was searched for.</summary>
+/// <param name="Snippet">The first line the text was found in.</param>
+public sealed record NoteSearchResult(string Name, string Title, string Snippet);
 
 public sealed partial class NotesWidgetViewModel : ObservableObject
 {
     public const string ScratchpadName = "scratchpad";
     public const string ArchiveName = "archive";
     public const int MaxCardLines = 8;
+
+    /// <summary>How much of a line a search shows around what it found.</summary>
+    public const int MaxSnippetLength = 80;
 
     private const string ScratchpadTitle = "Scratchpad";
     private const string NewNoteName = "Untitled";
@@ -124,6 +135,87 @@ public sealed partial class NotesWidgetViewModel : ObservableObject
 
         UpdateCard();
     });
+
+    /// <summary>The notes whose text holds the given text, the scratchpad first and then the ones changed last.</summary>
+    public IReadOnlyList<NoteSearchResult> Search(string text)
+    {
+        var search = text.Trim();
+        var results = new List<NoteSearchResult>();
+        if (search.Length == 0)
+        {
+            return results;
+        }
+
+        Guard(() =>
+        {
+            foreach (var note in _store.List()
+                         .Where(note => !IsName(note, ArchiveName))
+                         .OrderByDescending(note => IsName(note, ScratchpadName))
+                         .ThenByDescending(note => note.LastModified))
+            {
+                if (FindSnippet(_store.Read(note.Name), search) is { } snippet)
+                {
+                    results.Add(IsName(note, ScratchpadName)
+                        ? new NoteSearchResult(ScratchpadName, ScratchpadTitle, snippet)
+                        : new NoteSearchResult(note.Name, note.Name, snippet));
+                }
+            }
+        });
+        return results;
+    }
+
+    /// <summary>Shows the note with the given name, whatever the list is narrowed down to. Returns false if it is gone.</summary>
+    public bool Open(string name)
+    {
+        CommitEditing();
+        var found = false;
+        Guard(() =>
+        {
+            var isScratchpad = string.Equals(name, ScratchpadName, StringComparison.OrdinalIgnoreCase);
+            if (!isScratchpad && _store.Read(name) is null)
+            {
+                return;
+            }
+
+            found = true;
+            _selectedName = isScratchpad ? ScratchpadName : name;
+            LoadSelected();
+            RefreshList();
+        });
+        return found;
+    }
+
+    /// <summary>The first line of a text that holds what is searched for, cut to a length that fits a list; null if none does.</summary>
+    public static string? FindSnippet(string? text, string search)
+    {
+        if (string.IsNullOrEmpty(text) || search.Length == 0)
+        {
+            return null;
+        }
+
+        foreach (var raw in text.Split('\n'))
+        {
+            var at = raw.IndexOf(search, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                continue;
+            }
+
+            // What Markdown puts in front of a line says nothing about what was found.
+            var line = raw.Trim().TrimStart('#', '-', '*', '>', ' ');
+            at = line.IndexOf(search, StringComparison.OrdinalIgnoreCase);
+            if (at < 0 || line.Length <= MaxSnippetLength)
+            {
+                return line.Length <= MaxSnippetLength ? line : line[..MaxSnippetLength] + "…";
+            }
+
+            // Keeps what was found in view when the line is long.
+            var start = Math.Clamp(at - (MaxSnippetLength / 4), 0, line.Length - MaxSnippetLength);
+            return (start > 0 ? "…" : string.Empty) + line.Substring(start, MaxSnippetLength).Trim() + (start + MaxSnippetLength < line.Length ? "…" : string.Empty);
+        }
+
+        return null;
+    }
 
     /// <summary>Saves what was typed into the capture field. Returns false if there was nothing to save or saving failed.</summary>
     public bool Capture(string input, CaptureKind kind)
@@ -551,14 +643,29 @@ public sealed partial class NotesWidgetViewModel : ObservableObject
         var scratchpad = notes.FirstOrDefault(note => IsName(note, ScratchpadName));
         var count = notes.Count(note => !IsName(note, ScratchpadName) && !IsName(note, ArchiveName));
         Summary = count == 1 ? "scratchpad and 1 note" : $"scratchpad and {count} notes";
+        var search = SearchText.Trim();
+
+        // The scratchpad is always listed; while searching it says whether it holds what is searched for.
         var items = new List<NoteListItemViewModel>
         {
-            new(ScratchpadName, ScratchpadTitle, scratchpad is null ? "empty" : FormatDate(scratchpad.LastModified, now), IsScratchpad: true, _selectedName == ScratchpadName),
+            new(
+                ScratchpadName,
+                ScratchpadTitle,
+                scratchpad is null ? "empty" : FormatDate(scratchpad.LastModified, now),
+                IsScratchpad: true,
+                _selectedName == ScratchpadName,
+                scratchpad is null ? null : FindSnippet(_store.Read(scratchpad.Name), search)),
         };
-        items.AddRange(notes
-            .Where(note => !IsName(note, ScratchpadName) && !IsName(note, ArchiveName) && MatchesSearch(note))
-            .OrderByDescending(note => note.LastModified)
-            .Select(note => new NoteListItemViewModel(note.Name, note.Name, FormatDate(note.LastModified, now), IsScratchpad: false, note.Name == _selectedName)));
+        foreach (var note in notes
+                     .Where(note => !IsName(note, ScratchpadName) && !IsName(note, ArchiveName))
+                     .OrderByDescending(note => note.LastModified))
+        {
+            var snippet = search.Length == 0 ? null : FindSnippet(_store.Read(note.Name), search);
+            if (search.Length == 0 || snippet is not null || note.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            {
+                items.Add(new NoteListItemViewModel(note.Name, note.Name, FormatDate(note.LastModified, now), IsScratchpad: false, note.Name == _selectedName, snippet));
+            }
+        }
 
         // Files change often while typing; an unchanged list is left alone to avoid needless redraws.
         if (!Notes.SequenceEqual(items))
@@ -569,14 +676,6 @@ public sealed partial class NotesWidgetViewModel : ObservableObject
                 Notes.Add(item);
             }
         }
-    }
-
-    private bool MatchesSearch(NoteInfo note)
-    {
-        var search = SearchText.Trim();
-        return search.Length == 0
-            || note.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || (_store.Read(note.Name)?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
     private void UpdateCard()

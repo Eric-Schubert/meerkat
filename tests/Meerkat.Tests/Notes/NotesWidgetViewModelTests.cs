@@ -416,6 +416,78 @@ public class NotesWidgetViewModelTests
     }
 
     [Fact]
+    public void Search_ShowsWhereInANoteTheTextWasFound()
+    {
+        _store.Write("Keycloak setup", "# Realm\n\n- [ ] export the realm before the upgrade\n- import it again");
+        _store.Write("Realm notes", "nothing about it in here");
+        _store.Write(Scratchpad, "## Tasks\n\n- [ ] ask Kim about the realm export");
+        var viewModel = Start();
+
+        viewModel.SearchText = "realm";
+
+        Assert.Equal(
+            [(Scratchpad, "[ ] ask Kim about the realm export"), ("Keycloak setup", "Realm"), ("Realm notes", null)],
+            viewModel.Notes.Select(note => (note.Name, note.Snippet)));
+
+        // Without a search there is nothing to point at.
+        viewModel.SearchText = string.Empty;
+        Assert.All(viewModel.Notes, note => Assert.False(note.HasSnippet));
+    }
+
+    [Fact]
+    public void Snippet_KeepsWhatWasFoundInViewOnALongLine()
+    {
+        var line = "The certificate of the staging gateway expires in March, so the renewal has to be requested from the platform team in time";
+
+        Assert.Equal("import it again", NotesWidgetViewModel.FindSnippet("# Title\n> import it again\n", "IMPORT"));
+        Assert.Null(NotesWidgetViewModel.FindSnippet("# Title\nimport it again", "export"));
+        Assert.Null(NotesWidgetViewModel.FindSnippet(null, "export"));
+
+        var atTheStart = NotesWidgetViewModel.FindSnippet(line, "certificate")!;
+        var atTheEnd = NotesWidgetViewModel.FindSnippet(line, "platform team")!;
+
+        Assert.StartsWith("The certificate of the staging gateway", atTheStart);
+        Assert.EndsWith("…", atTheStart);
+        Assert.StartsWith("…", atTheEnd);
+        Assert.Contains("platform team", atTheEnd);
+        Assert.True(atTheEnd.Length <= NotesWidgetViewModel.MaxSnippetLength + 2);
+    }
+
+    [Fact]
+    public void SearchingAllNotes_FindsThemByTheirTextAndOpensThemWhateverThePageShows()
+    {
+        _store.Now = new DateTime(2026, 11, 20, 9, 0, 0);
+        _store.Write("Keycloak setup", "export the realm");
+        _store.Now = new DateTime(2026, 11, 25, 9, 0, 0);
+        _store.Write("Sprint review", "realm migration is done");
+        _store.Write("Ideas", "nothing relevant");
+        _store.Write(NotesWidgetViewModel.ArchiveName, "- [x] realm cleanup");
+        _store.Write(Scratchpad, "## Tasks\n\n- [ ] realm export");
+        var viewModel = Start();
+
+        // The scratchpad first, then what was changed last; what is done and archived is not searched.
+        Assert.Equal(
+            [
+                new NoteSearchResult(Scratchpad, "Scratchpad", "[ ] realm export"),
+                new NoteSearchResult("Sprint review", "Sprint review", "realm migration is done"),
+                new NoteSearchResult("Keycloak setup", "Keycloak setup", "export the realm"),
+            ],
+            viewModel.Search(" REALM "));
+        Assert.Empty(viewModel.Search("   "));
+
+        // The page is narrowed down to something else; the note opens all the same.
+        viewModel.SearchText = "ideas";
+        Assert.True(viewModel.Open("Keycloak setup"));
+        Assert.Equal("Keycloak setup", viewModel.Title);
+
+        Assert.True(viewModel.Open(Scratchpad));
+        Assert.True(viewModel.IsScratchpad);
+
+        Assert.False(viewModel.Open("Gone"));
+        Assert.True(viewModel.IsScratchpad);
+    }
+
+    [Fact]
     public void FailedSave_IsReportedInsteadOfThrown()
     {
         var viewModel = Start();

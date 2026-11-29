@@ -162,6 +162,8 @@ The pictures show sample data.
 **Notes widget**
 
 - Notes as plain Markdown files in a folder of your choice, shown rendered and edited block by block
+- A search over the titles and the text of all notes that shows the line it found, on the page and
+  in the action search
 - A scratchpad that collects tasks and quick notes; a global hotkey opens a small input field above
   whatever you are working on, so you never have to leave it to write something down
 - Quick notes are stamped with the time and grouped by day; completed tasks are tidied up on the
