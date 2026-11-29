@@ -521,7 +521,13 @@ public sealed partial class ContainerSourceViewModel(
                     WidgetSeverity.Error,
                     entry.Crash.Title,
                     options.IsRemote ? $"{entry.Crash.Detail} · {Label}" : entry.Crash.Detail,
-                    entry.Crash.Since)),
+                    entry.Crash.Since)
+                {
+                    // Where nothing may be changed, the logs are what there is to do about a crash.
+                    Action = options.CanControl
+                        ? new WidgetAlertAction("Start", DockerActions.StartContainerId, DockerActions.TargetId(options.Id, entry.Row.Id))
+                        : new WidgetAlertAction("Logs", DockerActions.ShowLogsId, DockerActions.TargetId(options.Id, entry.Row.Id)),
+                }),
                 .. restarting.Select(row => new WidgetAlert(
                     WidgetSeverity.Warning,
                     $"{row.Name} keeps restarting",

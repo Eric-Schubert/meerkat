@@ -21,7 +21,11 @@ public sealed record AlertCardViewModel(
     string? WidgetId = null,
     WidgetSeverity Severity = WidgetSeverity.Error,
     string Key = "",
-    string Icon = "");
+    string Icon = "",
+    WidgetAlertAction? Action = null)
+{
+    public bool HasAction => Action is not null;
+}
 
 public sealed record StatusCardViewModel(WidgetStatusCard Card, string? WidgetId = null);
 
@@ -79,6 +83,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
     /// <summary>Raised when a card was clicked, with the id of the widget whose page should be shown, if any.</summary>
     public event EventHandler<string?>? WidgetRequested;
 
+    /// <summary>Raised when the button of a card was clicked, for the shell to run what the card offers.</summary>
+    public event EventHandler<AlertCardViewModel>? ActionRequested;
+
     /// <summary>Raised when the bar itself was clicked.</summary>
     public event EventHandler? PanelToggleRequested;
 
@@ -130,7 +137,8 @@ public sealed partial class StatusBarViewModel : ObservableObject
             entry.Report.WidgetId,
             entry.Alert.Severity,
             GetAlertKey(entry.Report.WidgetId, entry.Alert),
-            entry.Alert.Icon ?? entry.Report.Icon ?? FallbackIcon)));
+            entry.Alert.Icon ?? entry.Report.Icon ?? FallbackIcon,
+            entry.Alert.Action)));
 
         var hiddenErrors = errors.Count - Alerts.Count;
         var warnings = alerts.Count(entry => !IsCardWorthy(entry.Alert));
@@ -167,6 +175,15 @@ public sealed partial class StatusBarViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenAlert(AlertCardViewModel card) => WidgetRequested?.Invoke(this, card.WidgetId);
+
+    [RelayCommand]
+    private void RunAlertAction(AlertCardViewModel card)
+    {
+        if (card.Action is not null)
+        {
+            ActionRequested?.Invoke(this, card);
+        }
+    }
 
     [RelayCommand]
     private void TogglePanel() => PanelToggleRequested?.Invoke(this, EventArgs.Empty);

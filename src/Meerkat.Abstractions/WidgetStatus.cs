@@ -24,7 +24,21 @@ public sealed record WidgetStatus(string Label, string Summary, WidgetSeverity S
 /// A glyph from the Segoe Fluent Icons font that tells what the alert is about, where that is something
 /// else than the widget as a whole; null uses the icon of the widget.
 /// </param>
-public sealed record WidgetAlert(WidgetSeverity Severity, string Title, string Detail, DateTimeOffset Since, bool Prominent = false, string? Icon = null);
+public sealed record WidgetAlert(WidgetSeverity Severity, string Title, string Detail, DateTimeOffset Since, bool Prominent = false, string? Icon = null)
+{
+    /// <summary>What the card of the alert offers to do about it; null for an alert that can only be looked at.</summary>
+    public WidgetAlertAction? Action { get; init; }
+}
+
+/// <summary>
+/// What a card offers to do about its alert: one of the actions the widget lists in
+/// <see cref="IOverlayWidget.Actions"/>. The shell runs it the way the action search does, so it asks
+/// what the action asks and says how it went.
+/// </summary>
+/// <param name="Label">The word on the button, such as "Start".</param>
+/// <param name="ActionId">The <see cref="WidgetAction.Id"/> of the action.</param>
+/// <param name="TargetId">The target to apply it to, for an action that asks for one; without it the user chooses.</param>
+public sealed record WidgetAlertAction(string Label, string ActionId, string? TargetId = null);
 
 /// <summary>
 /// Something the user chose to keep in view below the status bar, such as a task list. The status bar

@@ -9,6 +9,8 @@ namespace Meerkat.Widgets.Git.ViewModels;
 
 public sealed partial class GitWidgetViewModel : ObservableObject
 {
+    public const string RetryActionId = "retry-failed-pipeline";
+
     private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(5);
 
     private readonly IGitProviderFactory _providerFactory;
@@ -197,7 +199,7 @@ public sealed partial class GitWidgetViewModel : ObservableObject
             {
                 actions.Add(new WidgetAction
                 {
-                    Id = "retry-failed-pipeline",
+                    Id = RetryActionId,
                     Title = $"Run failed {pipeline} again",
                     Hint = $"{failed.ProjectName} · {failed.Run.Ref} · #{failed.Run.Number}",
                     Run = async (_, cancellationToken) =>
@@ -452,7 +454,10 @@ public sealed partial class GitWidgetViewModel : ObservableObject
                     WidgetSeverity.Error,
                     $"{failed.Count} {noun.ToLowerInvariant()} failed",
                     string.Join(" · ", byProject),
-                    failed.Min(row => row.Run.UpdatedAt)));
+                    failed.Min(row => row.Run.UpdatedAt))
+                {
+                    Action = _provider is null ? null : new WidgetAlertAction("Run again", RetryActionId),
+                });
             }
         }
 

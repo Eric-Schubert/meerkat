@@ -126,6 +126,7 @@ public class ServerWidgetViewModelTests
         Assert.Equal(new WidgetStatus("Server", "1/2", WidgetSeverity.Error), viewModel.Status);
         var alert = Assert.Single(viewModel.Alerts);
         Assert.Equal((WidgetSeverity.Error, "staging-db is not reachable", "SSH timeout"), (alert.Severity, alert.Title, alert.Detail));
+        Assert.Equal(new WidgetAlertAction("Check now", "check-servers"), alert.Action);
         Assert.Equal(firstSeen, alert.Since);
         Assert.Equal(["staging-db", "build-01"], viewModel.Hosts.Select(host => host.Name));
     }

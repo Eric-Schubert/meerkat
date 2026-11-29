@@ -139,6 +139,7 @@ public class ContainerCrashTests
         Assert.Equal(new WidgetStatus("Docker", "1/2", WidgetSeverity.Error), viewModel.Status);
         var alert = Assert.Single(viewModel.Alerts);
         Assert.Equal((WidgetSeverity.Error, "db crashed", "Exit code 1"), (alert.Severity, alert.Title, alert.Detail));
+        Assert.Equal(new WidgetAlertAction("Start", "start-container", "local/aaa"), alert.Action);
         Assert.Equal("db", Assert.Single(viewModel.CrashedContainers).Name);
         Assert.Equal(["crashed", "running"], viewModel.Containers.Select(row => row.StatusText));
         Assert.Equal("aaa", Assert.Single(_provider.ExitQueries).ContainerId);

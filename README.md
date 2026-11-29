@@ -104,6 +104,8 @@ The pictures show sample data.
   keyboard focus away from the application you work in
 - Errors appear as cards below the status bar with their age; a click on a card opens the page of the
   widget that reported it. Warnings are only counted, so the bar stays small
+- A card offers what there is to do about it, such as starting a crashed container or running a
+  failed pipeline again; the button shows when the pointer is on the card
 - *Panel*: a side panel, opened with a global hotkey, with one page per widget and badges for
   widgets that need attention; it stays open next to your work until you close it
 - A second hotkey hides and shows Meerkat entirely; hidden widgets stop polling

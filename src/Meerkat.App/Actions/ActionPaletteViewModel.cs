@@ -226,6 +226,35 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
         }
     }
 
+    /// <summary>
+    /// Begins with an action that was chosen elsewhere, such as on a card: asks what the action still
+    /// has to ask and runs it. Returns false when the action is not offered right now.
+    /// </summary>
+    /// <param name="targetId">What to apply the action to; where it is missing or gone, the user chooses.</param>
+    public bool Start(string? widgetId, string actionId, string? targetId)
+    {
+        if (_actions.FirstOrDefault(candidate => candidate.WidgetId == widgetId && candidate.Action.Id == actionId) is not { } action)
+        {
+            return false;
+        }
+
+        _action = action;
+        if (action.Action.Targets is null)
+        {
+            _ = ProceedAsync(action, null);
+            return true;
+        }
+
+        ShowTargets(action);
+        var target = _targetGroups.SelectMany(group => group.Targets).FirstOrDefault(candidate => candidate.Id == targetId);
+        if (Stage == PaletteStage.Targets && target is { Unavailable: null })
+        {
+            _ = ProceedAsync(action, target);
+        }
+
+        return true;
+    }
+
     /// <summary>What Esc does: one step back, and out of the palette from the first one.</summary>
     public void Back()
     {

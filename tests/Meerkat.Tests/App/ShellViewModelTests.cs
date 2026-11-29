@@ -32,6 +32,38 @@ public class ShellViewModelTests
     }
 
     [Fact]
+    public void StatusBar_OffersOnACardWhatItsAlertOffers()
+    {
+        var statusBar = new StatusBarViewModel();
+        var requested = new List<AlertCardViewModel>();
+        statusBar.ActionRequested += (_, card) => requested.Add(card);
+        var start = new WidgetAlertAction("Start", "start-container", "local/aaa");
+
+        statusBar.Update(
+            [
+                new WidgetReport(
+                    new WidgetStatus("Docker", "1/2", WidgetSeverity.Error),
+                    [
+                        new WidgetAlert(WidgetSeverity.Error, "db crashed", "Exit code 1", Now.AddMinutes(-1)) { Action = start },
+                        new WidgetAlert(WidgetSeverity.Error, "Docker daemon is not running", "Ubuntu-24.04", Now.AddMinutes(-2)),
+                    ],
+                    WidgetId: "docker"),
+            ],
+            Now,
+            "Ctrl+Alt+M",
+            notice: null);
+
+        Assert.Equal([null, start], statusBar.Alerts.Select(card => card.Action));
+        Assert.Equal([false, true], statusBar.Alerts.Select(card => card.HasAction));
+
+        // A card without an offer has no button, and asking all the same does nothing.
+        statusBar.RunAlertActionCommand.Execute(statusBar.Alerts[0]);
+        statusBar.RunAlertActionCommand.Execute(statusBar.Alerts[1]);
+
+        Assert.Equal(("docker", start), (Assert.Single(requested).WidgetId, requested[0].Action));
+    }
+
+    [Fact]
     public void StatusBar_ShowsErrorsAsCardsAndOnlyCountsWarnings()
     {
         var statusBar = new StatusBarViewModel();

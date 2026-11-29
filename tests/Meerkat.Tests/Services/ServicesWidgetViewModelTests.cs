@@ -52,7 +52,10 @@ public class ServicesWidgetViewModelTests
         var alert = Assert.Single(viewModel.Alerts);
         Assert.Equal(
             new WidgetAlert(WidgetSeverity.Warning, "Docker Hub: Partial System Outage", "Registry: Increased error rate when pulling images", NowUtc.AddMinutes(-18), Prominent: true),
-            alert);
+            alert with { Action = null });
+
+        // The card leads to the page that says more about the disturbance.
+        Assert.Equal(new WidgetAlertAction("Status page", "open-status-page", viewModel.Services[0].Endpoint.Id), alert.Action);
 
         Assert.Equal(["Docker Hub", "GitHub", "npm"], viewModel.Services.Select(service => service.Name));
         var service = viewModel.Services[0];
