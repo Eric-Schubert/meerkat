@@ -31,6 +31,11 @@ public sealed class OverlaySettings
     /// <summary>Opacity of the status bar; the panel is always opaque.</summary>
     public double Opacity { get; set; } = 0.9;
 
+    /// <summary>
+    /// Leaves Meerkat out of shared screens, recordings and screenshots, while the user goes on seeing it.
+    /// </summary>
+    public bool HideFromScreenCapture { get; set; }
+
     /// <summary>Display device name (e.g. \\.\DISPLAY2); null selects the primary monitor.</summary>
     public string? Monitor { get; set; }
 

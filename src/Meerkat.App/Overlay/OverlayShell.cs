@@ -35,6 +35,7 @@ public sealed class OverlayShell(
     ISshClient ssh,
     PluginCatalog plugins,
     IServiceProvider services,
+    CaptureExclusion captureExclusion,
     ErrorLog errorLog)
 {
     private const int TogglePanelHotkeyId = 1;
@@ -571,7 +572,8 @@ public sealed class OverlayShell(
                 hosted.Entry.Id)))],
             autostart,
             _hotkeyWarning,
-            [.. plugins.Plugins.Select(plugin => new PluginViewModel(plugin))])
+            [.. plugins.Plugins.Select(plugin => new PluginViewModel(plugin))],
+            CaptureExclusion.IsSupported)
         {
             SuspendHotkeys = hotkeys.Suspend,
             OpenSettingsFile = OpenSettingsFile,
@@ -679,6 +681,7 @@ public sealed class OverlayShell(
         }
 
         var current = settings.Current;
+        captureExclusion.SetEnabled(current.HideFromScreenCapture);
         _statusBarWindow.Opacity = Math.Clamp(current.Opacity, MinimumOpacity, 1.0);
         _statusBarWindow.SetPosition(current.StatusBarX, current.StatusBarY);
         ApplyBounds();

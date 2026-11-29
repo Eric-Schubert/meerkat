@@ -114,6 +114,7 @@ public partial class App : Application
         services.AddSingleton<OverlayCommands>();
         services.AddSingleton<IOverlayCommands>(provider => provider.GetRequiredService<OverlayCommands>());
         services.AddSingleton<HotkeyService>();
+        services.AddSingleton<CaptureExclusion>();
         services.AddSingleton<TrayIconService>();
         services.AddSingleton<OverlayShell>();
 
