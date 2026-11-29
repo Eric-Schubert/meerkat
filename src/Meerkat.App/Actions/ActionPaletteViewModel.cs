@@ -388,6 +388,7 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
     private void FillTargets()
     {
         var rows = new List<PaletteRowViewModel>();
+        var listed = new HashSet<string>();
         foreach (var group in _targetGroups)
         {
             var isFirst = true;
@@ -398,6 +399,8 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
                 {
                     continue;
                 }
+
+                listed.Add(target.Id);
 
                 rows.Add(new PaletteRowViewModel
                 {
@@ -412,8 +415,50 @@ public sealed partial class ActionPaletteViewModel : ObservableObject, IDisposab
             }
         }
 
+        rows.AddRange(FindTargets(listed));
         TextOffer = null;
         Replace(rows, rows.Count > 0 ? null : string.IsNullOrWhiteSpace(Query) ? "There is nothing to choose from right now." : $"Nothing matches “{Query.Trim()}”.");
+    }
+
+    /// <summary>What the action itself finds for the text that was typed, besides the targets already listed by their title.</summary>
+    private List<PaletteRowViewModel> FindTargets(HashSet<string> listed)
+    {
+        var rows = new List<PaletteRowViewModel>();
+        if (_action?.Action.FindTargets is not { } find || string.IsNullOrWhiteSpace(Query))
+        {
+            return rows;
+        }
+
+        IReadOnlyList<WidgetActionTargetGroup> groups;
+        try
+        {
+            groups = find(Query.Trim());
+        }
+        catch (Exception)
+        {
+            // A search that fails finds nothing; what matched by title is still there to choose.
+            return rows;
+        }
+
+        foreach (var group in groups)
+        {
+            var isFirst = true;
+            foreach (var target in group.Targets.Where(target => listed.Add(target.Id)))
+            {
+                rows.Add(new PaletteRowViewModel
+                {
+                    Group = isFirst ? group.Title.ToUpperInvariant() : null,
+                    Title = Segment(target.Title, []),
+                    Hint = target.Unavailable is null ? target.Hint : string.Join(" · ", new[] { target.Hint, target.Unavailable }.Where(part => !string.IsNullOrEmpty(part))),
+                    Severity = target.Severity,
+                    IsAvailable = target.Unavailable is null,
+                    Target = target,
+                });
+                isFirst = false;
+            }
+        }
+
+        return rows;
     }
 
     private void Replace(IReadOnlyList<PaletteRowViewModel> rows, string? emptyText)

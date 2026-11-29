@@ -294,6 +294,52 @@ public sealed class ActionPaletteTests
         Assert.Empty(_ran);
     }
 
+    [Fact]
+    public async Task ChoosingATarget_AlsoListsWhatTheActionFindsForTheText()
+    {
+        var searched = new List<string>();
+        var opened = new List<string>();
+        var palette = new ActionPaletteViewModel(
+            [
+                new PaletteAction("notes", "Notes", string.Empty, new WidgetAction
+                {
+                    Id = "open",
+                    Title = "Open note",
+                    Targets = () => [new WidgetActionTargetGroup("Notes", [new("Realm notes", "Realm notes"), new("Ideas", "Ideas")])],
+                    FindTargets = text =>
+                    {
+                        searched.Add(text);
+                        return [new WidgetActionTargetGroup("Found in the text", [new("Realm notes", "Realm notes", "about the realm"), new("Keycloak setup", "Keycloak setup", "export the realm")])];
+                    },
+                    Run = (target, _) =>
+                    {
+                        opened.Add(target!.Id);
+                        return Task.FromResult(WidgetActionResult.Done);
+                    },
+                }),
+            ],
+            []);
+        palette.Query = "open";
+        await palette.AcceptAsync();
+
+        // Nothing typed yet: nothing to find, and the action is not asked.
+        Assert.Equal(["Realm notes", "Ideas"], palette.Rows.Select(Text));
+        Assert.Empty(searched);
+
+        palette.Query = " realm";
+
+        // What matches by its title comes first and is not listed twice.
+        Assert.Equal(["Realm notes", "Keycloak setup"], palette.Rows.Select(Text));
+        Assert.Equal([null, "export the realm"], palette.Rows.Select(row => row.Hint));
+        Assert.Equal(["NOTES", "FOUND IN THE TEXT"], palette.Rows.Select(row => row.Group));
+        Assert.Equal("realm", searched[^1]);
+
+        palette.Move(1);
+        await palette.AcceptAsync();
+
+        Assert.Equal(["Keycloak setup"], opened);
+    }
+
     private static string Text(PaletteRowViewModel row) => string.Concat(row.Title.Select(segment => segment.Text));
 
     private ActionPaletteViewModel Create(IReadOnlyList<string>? recent = null)

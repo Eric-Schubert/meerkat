@@ -28,6 +28,15 @@
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding DateText}" FontSize="11" Foreground="{DynamicResource Overlay.TextMuted}" Margin="0,1,0,0" />
+                                <!-- While searching: where in the note the text was found. -->
+                                <TextBlock x:Name="Snippet"
+                                           Text="{Binding Snippet}"
+                                           FontSize="11"
+                                           TextWrapping="Wrap"
+                                           MaxHeight="30"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,3,0,0"
+                                           Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -42,6 +51,9 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsScratchpad}" Value="True">
                                 <Setter TargetName="Pin" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding HasSnippet}" Value="True">
+                                <Setter TargetName="Snippet" Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

@@ -11,6 +11,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Notes: a search on the page shows the line a text was found in, also for the scratchpad, and
+  "Open note" in the action search finds notes by their text as well as by their title.
+- Widgets, plugins included, find further targets of an action for what was typed in
+  `WidgetAction.FindTargets`.
+
 - Action search: with several failed pipelines, "Run failed pipeline again" asks which one instead
   of taking the latest. New actions open the log of a failed pipeline, at the job that failed where
   the provider tells it, and check all services at once.
