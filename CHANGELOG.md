@@ -11,6 +11,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Action search: with several failed pipelines, "Run failed pipeline again" asks which one instead
+  of taking the latest. New actions open the log of a failed pipeline, at the job that failed where
+  the provider tells it, and check all services at once.
+
 - Cards offer what there is to do about them: start a crashed container or show its logs, run a
   failed pipeline again, check a server that does not answer or open a terminal on it, and open the
   status page of a disturbed service. The button shows when the pointer is on the card, and what it

@@ -243,6 +243,26 @@ public class ServicesWidgetViewModelTests
         return viewModel;
     }
 
+    [Fact]
+    public async Task CheckingAllServicesOnRequest_SaysWhichOnesAreDisturbed()
+    {
+        var viewModel = await StartAsync("GitHub", "Docker Hub", "npm");
+        var check = viewModel.Actions.Single(action => action.Id == "check-services");
+
+        Assert.Equal(WidgetActionResult.Success("All 3 services are fine"), await check.Run(null, CancellationToken.None));
+
+        _checker.States["Docker Hub"] = new ServiceState(
+            WidgetSeverity.Warning,
+            "Partial System Outage",
+            "Increased error rate when pulling images",
+            null,
+            NowUtc.AddMinutes(-6),
+            NowUtc.AddMinutes(-18),
+            []);
+
+        Assert.Equal(WidgetActionResult.Failure("1 service is disturbed", "Docker Hub"), await check.Run(null, CancellationToken.None));
+    }
+
     private static async Task CheckAllAsync(ServicesWidgetViewModel viewModel)
     {
         foreach (var service in viewModel.Services.ToList())
