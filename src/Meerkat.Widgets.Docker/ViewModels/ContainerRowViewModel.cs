@@ -12,6 +12,49 @@ public enum ContainerStatusKind
     Stopped,
 }
 
+/// <summary>A container that ended on its own, and what is known about why.</summary>
+/// <param name="Since">When Meerkat noticed; shown as the age of the alert.</param>
+public sealed record ContainerCrash(string Title, string Detail, DateTimeOffset Since)
+{
+    // What a program ends with when it is asked to stop: SIGINT and SIGTERM.
+    private static readonly int[] StopRequestCodes = [130, 143];
+
+    /// <summary>
+    /// Decides whether a container that stopped running crashed, and describes it; null for an end that
+    /// somebody asked for or that is simply the end of the container's work.
+    /// </summary>
+    /// <param name="exit">What Docker's events say.</param>
+    /// <param name="statusExitCode">The exit code from the container list, which outlives the events.</param>
+    public static ContainerCrash? From(string name, ContainerExit exit, int? statusExitCode, DateTimeOffset now)
+    {
+        var code = exit.ExitCode ?? statusExitCode;
+        if (exit.OutOfMemory)
+        {
+            return new ContainerCrash($"{name} ran out of memory", code is null ? "Ended by Docker" : $"Exit code {code}", now);
+        }
+
+        if (exit.WasRequested || code is null or 0)
+        {
+            return null;
+        }
+
+        // Without the events nobody knows who ended the container, so the codes of an ordinary stop count as one.
+        if (exit.ExitCode is null && StopRequestCodes.Contains(code.Value))
+        {
+            return null;
+        }
+
+        return new ContainerCrash($"{name} crashed", Describe(code.Value), now);
+    }
+
+    private static string Describe(int code) => code switch
+    {
+        137 => "Exit code 137 · killed, often for lack of memory",
+        139 => "Exit code 139 · segmentation fault",
+        _ => $"Exit code {code}",
+    };
+}
+
 public sealed partial class ContainerRowViewModel : ObservableObject
 {
     private const string NoValue = "–";
@@ -48,6 +91,12 @@ public sealed partial class ContainerRowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isLogTarget;
 
+    /// <summary>Set while the container lies where it ended without anybody having asked for that.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCrashed))]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    private ContainerCrash? _crash;
+
     public ContainerRowViewModel(ContainerInfo info)
     {
         Id = info.Id;
@@ -69,8 +118,10 @@ public sealed partial class ContainerRowViewModel : ObservableObject
         ContainerStatusKind.Running => "running",
         ContainerStatusKind.Restarting => "restarting",
         ContainerStatusKind.Paused => "paused",
-        _ => "stopped",
+        _ => HasCrashed ? "crashed" : "stopped",
     };
+
+    public bool HasCrashed => Crash is not null;
 
     public bool IsRunning => StatusKind == ContainerStatusKind.Running;
 

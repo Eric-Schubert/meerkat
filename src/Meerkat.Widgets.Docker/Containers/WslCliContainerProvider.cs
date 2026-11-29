@@ -20,6 +20,12 @@ public sealed partial class WslCliContainerProvider(IProcessRunner processRunner
         DockerOutputParser.ParseStats(
             await RunDockerAsync(["stats", "--no-stream", "--format", "json"], cancellationToken).ConfigureAwait(false));
 
+    public async Task<ContainerExit> GetExitAsync(string containerId, TimeSpan window, CancellationToken cancellationToken) =>
+        DockerOutputParser.ParseExit(
+            await RunDockerAsync(
+                [.. DockerOutputParser.ExitEventArguments(Validated(containerId), window), "--format", "{{json .}}"],
+                cancellationToken).ConfigureAwait(false));
+
     public async IAsyncEnumerable<LogLine> StreamLogsAsync(
         string containerId,
         [EnumeratorCancellation] CancellationToken cancellationToken)

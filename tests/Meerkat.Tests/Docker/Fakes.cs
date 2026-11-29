@@ -91,6 +91,21 @@ internal sealed class FakeContainerProvider : IContainerProvider
 
     public Exception? ListFailure { get; set; }
 
+    /// <summary>What Docker's events say about the end of a container, by its id; unknown for the others.</summary>
+    public Dictionary<string, ContainerExit> Exits { get; } = [];
+
+    public Exception? ExitFailure { get; set; }
+
+    public List<(string ContainerId, TimeSpan Window)> ExitQueries { get; } = [];
+
+    public Task<ContainerExit> GetExitAsync(string containerId, TimeSpan window, CancellationToken cancellationToken)
+    {
+        ExitQueries.Add((containerId, window));
+        return ExitFailure is null
+            ? Task.FromResult(Exits.GetValueOrDefault(containerId, ContainerExit.Unknown))
+            : Task.FromException<ContainerExit>(ExitFailure);
+    }
+
     public Task<IReadOnlyList<ContainerInfo>> ListAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _listCalls);

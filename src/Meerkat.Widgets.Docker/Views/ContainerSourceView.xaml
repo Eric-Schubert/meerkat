@@ -157,6 +157,10 @@
                     <Setter TargetName="StatusDot" Property="Fill" Value="{DynamicResource Overlay.Warning}" />
                     <Setter TargetName="StatusLabel" Property="Foreground" Value="{DynamicResource Overlay.Warning}" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding HasCrashed}" Value="True">
+                    <Setter TargetName="StatusDot" Property="Fill" Value="{DynamicResource Overlay.Danger}" />
+                    <Setter TargetName="StatusLabel" Property="Foreground" Value="{DynamicResource Overlay.Danger}" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsLogTarget}" Value="True">
                     <Setter TargetName="RowChrome" Property="Background" Value="{DynamicResource Overlay.Hover}" />
                     <Setter TargetName="RowChrome" Property="BorderBrush" Value="{DynamicResource Overlay.Accent}" />
@@ -239,7 +243,47 @@
                 </Style>
             </StackPanel.Style>
 
-            <!-- A container in a restart loop is the one thing here that needs a decision, so it comes first. -->
+            <!-- What broke comes before everything else: a container that ended on its own. -->
+            <ItemsControl ItemsSource="{Binding CrashedContainers}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource Overlay.DangerSurface}"
+                                BorderBrush="{DynamicResource Overlay.Danger}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="12,8"
+                                Margin="0,0,0,10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="Start"
+                                        VerticalAlignment="Center"
+                                        Margin="6,0,0,0"
+                                        Visibility="{Binding DataContext.CanControl, ElementName=Root, Converter={StaticResource BoolToVisibility}}"
+                                        Command="{Binding DataContext.StartContainerCommand, ElementName=Root}"
+                                        CommandParameter="{Binding}" />
+                                <Button DockPanel.Dock="Right"
+                                        Content="Logs"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding DataContext.ShowLogsCommand, ElementName=Root}"
+                                        CommandParameter="{Binding}" />
+                                <TextBlock DockPanel.Dock="Left"
+                                           Text="&#xE7BA;"
+                                           FontFamily="{DynamicResource Overlay.IconFont}"
+                                           FontSize="14"
+                                           Foreground="{DynamicResource Overlay.Danger}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Crash.Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Crash.Detail}" FontSize="11" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- A container in a restart loop needs a decision, so it comes before the list as well. -->
             <ItemsControl ItemsSource="{Binding RestartingContainers}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>

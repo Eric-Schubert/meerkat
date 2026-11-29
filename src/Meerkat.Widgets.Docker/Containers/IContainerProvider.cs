@@ -6,6 +6,12 @@ public interface IContainerProvider
 
     Task<IReadOnlyList<ContainerStats>> GetStatsAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Tells how a container that stopped running came to its end, from the events Docker recorded
+    /// within the given time before now.
+    /// </summary>
+    Task<ContainerExit> GetExitAsync(string containerId, TimeSpan window, CancellationToken cancellationToken);
+
     IAsyncEnumerable<LogLine> StreamLogsAsync(string containerId, CancellationToken cancellationToken);
 
     Task StartAsync(string containerId, CancellationToken cancellationToken);

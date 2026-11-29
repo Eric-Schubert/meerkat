@@ -19,6 +19,15 @@ public sealed record LogLine(DateTimeOffset Timestamp, string Text, bool IsError
     public string StreamLabel => IsError ? "ERR" : "OUT";
 }
 
+/// <summary>What Docker remembers about how a container ended.</summary>
+/// <param name="ExitCode">Null when Docker no longer remembers the end; it only keeps its latest events.</param>
+/// <param name="WasRequested">Somebody asked for it, with docker stop, kill or restart.</param>
+/// <param name="OutOfMemory">The container was ended for using more memory than it may.</param>
+public sealed record ContainerExit(int? ExitCode, bool WasRequested, bool OutOfMemory)
+{
+    public static ContainerExit Unknown { get; } = new(null, false, false);
+}
+
 public enum ContainerFailureKind
 {
     Other,
