@@ -191,6 +191,11 @@
                                 <ContentControl Style="{StaticResource Overlay.Info}" ToolTip="{Binding AutostartInfo}" />
                             </StackPanel>
 
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding CanHideFromScreenCapture, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,16">
+                                <CheckBox IsChecked="{Binding HideFromScreenCapture}" Content="Hide Meerkat from screen sharing and recordings" />
+                                <ContentControl Style="{StaticResource Overlay.Info}" ToolTip="{Binding ScreenCaptureInfo}" />
+                            </StackPanel>
+
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                                 <TextBlock Style="{StaticResource GroupTitle}" Text="STATUS BAR" />
                                 <ContentControl Style="{StaticResource Overlay.Info}" ToolTip="{Binding MonitorInfo}" />

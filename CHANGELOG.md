@@ -9,6 +9,13 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- A switch on the *General* page of the settings hides Meerkat from screen sharing, recordings and
+  screenshots: others do not see the status bar, the panel or any other window of Meerkat, plugins
+  included, while you go on seeing all of it. It is off unless you switch it on and needs Windows 10
+  version 2004 or later.
+
 ## [1.12.0] - 2026-11-29
 
 ### Added

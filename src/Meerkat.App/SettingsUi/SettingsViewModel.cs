@@ -128,6 +128,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _startWithWindows;
 
     [ObservableProperty]
+    private bool _hideFromScreenCapture;
+
+    [ObservableProperty]
     private bool _checkForUpdatesAutomatically;
 
     [ObservableProperty]
@@ -154,8 +157,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         IReadOnlyList<WidgetHotkeyViewModel>? widgetHotkeys = null,
         IAutostart? autostart = null,
         string? hotkeyWarning = null,
-        IReadOnlyList<PluginViewModel>? plugins = null)
+        IReadOnlyList<PluginViewModel>? plugins = null,
+        bool canHideFromScreenCapture = true)
     {
+        CanHideFromScreenCapture = canHideFromScreenCapture;
         Plugins = plugins ?? [];
         _settings = settings;
         _autostart = autostart;
@@ -196,6 +201,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _opacity = current.Opacity;
         _selectedMonitor = monitors.FirstOrDefault(option => option.DeviceName == current.Monitor) ?? monitors[0];
         _startWithWindows = autostart?.IsEnabled ?? false;
+        _hideFromScreenCapture = current.HideFromScreenCapture;
         _checkForUpdatesAutomatically = current.Updates.CheckAutomatically;
         _downloadUpdatesInBackground = current.Updates.DownloadInBackground;
         _selectedChannel = Channels.First(option => option.Channel == current.Updates.Channel);
@@ -247,6 +253,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool CanStartWithWindows => _autostart is not null;
 
+    /// <summary>False on a Windows that cannot leave a window out of what is captured.</summary>
+    public bool CanHideFromScreenCapture { get; }
+
     public bool IsGeneralSelected => SelectedItem.Title == GeneralTitle && SelectedItem.Widget is null;
 
     public bool IsMachinesSelected => SelectedItem.Title == MachinesTitle && SelectedItem.Widget is null;
@@ -263,6 +272,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string MonitorInfo => "Status bar and panel appear on this monitor. To move the status bar, drag it by the handle at its end; its place is remembered relative to the screen, so it fits every monitor.";
 
     public string AutostartInfo => "Adds Meerkat to your startup apps. If you move Meerkat.exe afterwards, switch this off and on again.";
+
+    public string ScreenCaptureInfo => "Others do not see Meerkat when you share your screen or record it: not the status bar, the panel or any other of its windows. You go on seeing all of it. Your own screenshots leave Meerkat out as well while this is on.";
 
     public string SettingsFileInfo => "Opens the file all settings are kept in. A few values are only found there, such as exact intervals. Meerkat takes over what you save in it right away.";
 
@@ -302,6 +313,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnSelectedMonitorChanged(MonitorOption value) => Apply();
 
     partial void OnStartWithWindowsChanged(bool value) => Apply();
+
+    partial void OnHideFromScreenCaptureChanged(bool value) => Apply();
 
     partial void OnCheckForUpdatesAutomaticallyChanged(bool value) => Apply(updates: true);
 
@@ -365,6 +378,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             }
 
             current.Opacity = Opacity;
+            current.HideFromScreenCapture = HideFromScreenCapture;
             current.Monitor = SelectedMonitor.DeviceName;
             current.DisabledWidgets = [.. Widgets.Where(widget => !widget.IsEnabled).Select(widget => widget.Id)];
             current.Updates.CheckAutomatically = CheckForUpdatesAutomatically;
