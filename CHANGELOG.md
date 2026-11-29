@@ -9,6 +9,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-29
+
 ### Added
 
 - A switch on the *General* page of the settings hides Meerkat from screen sharing, recordings and
