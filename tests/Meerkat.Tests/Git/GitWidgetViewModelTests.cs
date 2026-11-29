@@ -88,6 +88,68 @@ public class GitWidgetViewModelTests
     }
 
     [Fact]
+    public async Task WithOneFailedPipeline_TheActionsAskForNothing()
+    {
+        var now = DateTimeOffset.Now;
+        GitLab.Runs.Add(new PipelineRun(Core, "21", "21", "main", null, PipelineStatus.Failed, now.AddMinutes(-2), now.AddMinutes(-3), "https://git.example.com/p/21"));
+        GitLab.Stages["21"] = [new("test", PipelineStatus.Failed, "https://git.example.com/job/21")];
+        var viewModel = await LoadAsync();
+
+        var retry = viewModel.Actions.Single(action => action.Id == "retry-failed-pipeline");
+        var log = viewModel.Actions.Single(action => action.Id == "open-failed-log");
+
+        Assert.Null(retry.Targets);
+        Assert.Null(log.Targets);
+        Assert.Equal("shop-core · main · #21", retry.Hint);
+        Assert.Equal(WidgetActionResult.Success("#21 of shop-core runs again"), await retry.Run(null, CancellationToken.None));
+        Assert.Equal(["21"], GitLab.Retried);
+
+        await log.Run(null, CancellationToken.None);
+
+        Assert.Equal("https://git.example.com/job/21", Assert.Single(_overlayCommands.OpenedUrls).ToString());
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task WithSeveralFailedPipelines_TheActionsAskWhichOne()
+    {
+        var now = DateTimeOffset.Now;
+        GitLab.Runs.Add(new PipelineRun(Core, "21", "21", "main", null, PipelineStatus.Failed, now.AddMinutes(-9), now.AddMinutes(-10), "https://git.example.com/p/21"));
+        GitLab.Runs.Add(new PipelineRun(Core, "22", "22", "feature/import", null, PipelineStatus.Failed, now.AddMinutes(-2), now.AddMinutes(-3), "https://git.example.com/p/22"));
+        GitLab.Runs.Add(new PipelineRun(Core, "23", "23", "release", null, PipelineStatus.Success, now, now, "https://git.example.com/p/23"));
+        var viewModel = await LoadAsync();
+
+        var retry = viewModel.Actions.Single(action => action.Id == "retry-failed-pipeline");
+        var log = viewModel.Actions.Single(action => action.Id == "open-failed-log");
+
+        Assert.Equal("2 failed", retry.Hint);
+        var group = Assert.Single(retry.Targets!());
+        Assert.Equal("shop-core", group.Title);
+
+        // The one that failed last comes first.
+        Assert.Equal(
+            [
+                new WidgetActionTarget("1/22", "feature/import", "#22", WidgetSeverity.Error),
+                new WidgetActionTarget("1/21", "main", "#21", WidgetSeverity.Error),
+            ],
+            group.Targets);
+
+        await retry.Run(group.Targets[1], CancellationToken.None);
+        Assert.Equal(["21"], GitLab.Retried);
+
+        // Without a job to point at, the log is the page of the pipeline.
+        await log.Run(group.Targets[0], CancellationToken.None);
+        Assert.Equal("https://git.example.com/p/22", Assert.Single(_overlayCommands.OpenedUrls).ToString());
+
+        var gone = await retry.Run(new WidgetActionTarget("1/99", "hotfix"), CancellationToken.None);
+        Assert.Equal(WidgetActionResult.Failure("hotfix is no longer there"), gone);
+
+        // The card does not choose for the user; it leaves that to the search it opens.
+        Assert.Equal(new WidgetAlertAction("Run again", "retry-failed-pipeline"), viewModel.Alerts[0].Action);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
     public async Task GitHub_UsesItsOwnVocabularyOnTheSameLayout()
     {
         var settings = new GitWidgetSettings { Provider = GitProviderKind.GitHub, ServerUrl = GitWidgetSettings.DefaultGitHubUrl };
@@ -297,6 +359,15 @@ public class GitWidgetViewModelTests
 
         Assert.Null(store.Read(key));
         store.Delete(key);
+    }
+
+    // Left running: a widget that was stopped has let go of its provider and offers nothing that needs it.
+    private async Task<GitWidgetViewModel> LoadAsync()
+    {
+        var viewModel = CreateViewModel(new GitWidgetSettings { Projects = [Core] }, token: "secret");
+        viewModel.Start();
+        await viewModel.RefreshAsync(CancellationToken.None);
+        return viewModel;
     }
 
     private GitWidgetViewModel CreateViewModel(GitWidgetSettings settings, string? token)

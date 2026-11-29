@@ -195,26 +195,64 @@ public sealed partial class GitWidgetViewModel : ObservableObject
                 });
             }
 
-            if (_provider is { } provider && Pipelines.Where(row => row.IsFailed).MaxBy(row => row.Run.UpdatedAt) is { } failed)
+            // The one that failed last comes first, as it is most likely the one the user is after.
+            var failed = Pipelines.Where(row => row.IsFailed).OrderByDescending(row => row.Run.UpdatedAt).ToList();
+            if (failed.Count > 0)
             {
+                // With a single failure there is nothing to choose from, so the action asks for nothing.
+                var hint = failed.Count == 1 ? $"{failed[0].ProjectName} · {failed[0].Run.Ref} · #{failed[0].Run.Number}" : $"{failed.Count} failed";
+                Func<IReadOnlyList<WidgetActionTargetGroup>>? targets = failed.Count == 1 ? null : () => ListFailed(failed);
+                PipelineRowViewModel? Find(WidgetActionTarget? target) =>
+                    target is null ? failed[0] : failed.FirstOrDefault(row => GetTargetId(row) == target.Id);
+
+                if (_provider is { } provider)
+                {
+                    actions.Add(new WidgetAction
+                    {
+                        Id = RetryActionId,
+                        Title = $"Run failed {pipeline} again",
+                        Hint = hint,
+                        TargetPrompt = $"Choose a {pipeline} …",
+                        Targets = targets,
+                        Run = async (target, cancellationToken) =>
+                        {
+                            if (Find(target) is not { } row)
+                            {
+                                return WidgetActionResult.Failure($"{target?.Title ?? $"The {pipeline}"} is no longer there");
+                            }
+
+                            try
+                            {
+                                await provider.RetryAsync(row.Run, cancellationToken);
+                            }
+                            catch (Exception exception) when (exception is not OperationCanceledException)
+                            {
+                                return WidgetActionResult.Failure($"#{row.Run.Number} could not be run again", exception.Message);
+                            }
+
+                            _wake.TrySetResult();
+                            return WidgetActionResult.Success($"#{row.Run.Number} of {row.ProjectName} runs again");
+                        },
+                    });
+                }
+
                 actions.Add(new WidgetAction
                 {
-                    Id = RetryActionId,
-                    Title = $"Run failed {pipeline} again",
-                    Hint = $"{failed.ProjectName} · {failed.Run.Ref} · #{failed.Run.Number}",
-                    Run = async (_, cancellationToken) =>
+                    Id = "open-failed-log",
+                    Title = $"Open log of failed {pipeline}",
+                    Hint = hint,
+                    TargetPrompt = $"Choose a {pipeline} …",
+                    Targets = targets,
+                    Run = (target, _) =>
                     {
-                        try
+                        if (Find(target) is not { } row)
                         {
-                            await provider.RetryAsync(failed.Run, cancellationToken);
-                        }
-                        catch (Exception exception) when (exception is not OperationCanceledException)
-                        {
-                            return WidgetActionResult.Failure($"#{failed.Run.Number} could not be run again", exception.Message);
+                            return Task.FromResult(WidgetActionResult.Failure($"{target?.Title ?? $"The {pipeline}"} is no longer there"));
                         }
 
-                        _wake.TrySetResult();
-                        return WidgetActionResult.Success($"#{failed.Run.Number} of {failed.ProjectName} runs again");
+                        // The log of the job that failed, where the provider tells which one that was.
+                        OpenUrl(row.JobLogUrl);
+                        return Task.FromResult(WidgetActionResult.Done);
                     },
                 });
             }
@@ -260,6 +298,16 @@ public sealed partial class GitWidgetViewModel : ObservableObject
             candidate.IsSelected = candidate == tab;
         }
     }
+
+    private static string GetTargetId(PipelineRowViewModel row) => $"{row.Run.Project.Id}/{row.Run.Id}";
+
+    /// <summary>The failed pipelines as targets of an action, project by project.</summary>
+    private static IReadOnlyList<WidgetActionTargetGroup> ListFailed(IReadOnlyList<PipelineRowViewModel> failed) =>
+    [
+        .. failed.GroupBy(row => row.ProjectName).Select(group => new WidgetActionTargetGroup(
+            group.Key,
+            [.. group.Select(row => new WidgetActionTarget(GetTargetId(row), row.RefText, $"#{row.Run.Number}", WidgetSeverity.Error))])),
+    ];
 
     [RelayCommand]
     private void OpenUrl(string? url)

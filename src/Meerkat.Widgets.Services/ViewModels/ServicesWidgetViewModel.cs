@@ -123,6 +123,20 @@ public sealed partial class ServicesWidgetViewModel(
                 return Task.FromResult(WidgetActionResult.Done);
             },
         },
+        new()
+        {
+            Id = "check-services",
+            Title = "Check all services now",
+            Run = async (_, _) =>
+            {
+                var services = Services.ToList();
+                await Task.WhenAll(services.Select(RecheckAsync));
+                var disturbed = services.Where(service => service.IsProblem).Select(service => service.Name).ToList();
+                return disturbed.Count == 0
+                    ? WidgetActionResult.Success(services.Count == 1 ? "The service is fine" : $"All {services.Count} services are fine")
+                    : WidgetActionResult.Failure(disturbed.Count == 1 ? "1 service is disturbed" : $"{disturbed.Count} services are disturbed", string.Join(", ", disturbed));
+            },
+        },
     ];
 
     [RelayCommand]

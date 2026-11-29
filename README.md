@@ -257,6 +257,9 @@ search from the first one.
 - A success is said and the search closes; a failure stays and leads to the page of its widget.
 - Text that matches no action can be saved as a quick note with `Enter`.
 - The actions used last are listed first while the field is empty.
+- Among them: start, stop and restart a container and show its logs; run a failed pipeline again or
+  open its log, with a choice of pipeline when several failed; open a terminal on a server; check all
+  servers or all services at once; and open the status page of a service.
 
 Every widget brings its own actions, plugins included. The hotkey is set on the *General* page of the
 settings.
