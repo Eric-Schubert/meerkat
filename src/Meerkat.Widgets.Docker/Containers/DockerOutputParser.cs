@@ -36,6 +36,54 @@ public static partial class DockerOutputParser
     public static IReadOnlyList<ContainerStats> ParseStats(string output) =>
         [.. ParseLines<StatsRow>(output).Select(ToStats)];
 
+    /// <summary>
+    /// The arguments of <c>docker events</c> that ask for what happened to one container lately. Both
+    /// bounds are relative to the clock of the machine Docker runs on, so no clocks have to agree, and
+    /// the upper bound makes the command return instead of waiting for further events.
+    /// </summary>
+    public static string[] ExitEventArguments(string containerId, TimeSpan window) =>
+    [
+        "events",
+        "--since", $"{Math.Max(1, (int)Math.Ceiling(window.TotalSeconds)).ToString(CultureInfo.InvariantCulture)}s",
+        "--until", "0s",
+        "--filter", $"container={containerId}",
+        "--filter", "type=container",
+        "--filter", "event=start",
+        "--filter", "event=kill",
+        "--filter", "event=oom",
+        "--filter", "event=die",
+    ];
+
+    /// <summary>Reads how a container ended from the output of <c>docker events</c>, oldest event first.</summary>
+    public static ContainerExit ParseExit(string output)
+    {
+        var exit = ContainerExit.Unknown;
+        foreach (var row in ParseLines<EventRow>(output))
+        {
+            // Older versions of Docker name the event in "status".
+            exit = (row.Action ?? row.Status) switch
+            {
+                // Whatever came before belongs to an earlier run of the container.
+                "start" => ContainerExit.Unknown,
+                "kill" => exit with { WasRequested = true },
+                "oom" => exit with { OutOfMemory = true },
+                "die" => exit with { ExitCode = ParseExitCodeAttribute(row) ?? exit.ExitCode },
+                _ => exit,
+            };
+        }
+
+        return exit;
+    }
+
+    /// <summary>Reads the exit code from Docker's status phrase, such as "Exited (137) 2 minutes ago".</summary>
+    public static int? ParseExitCode(string? status)
+    {
+        var match = ExitedStatus().Match(status ?? string.Empty);
+        return match.Success && int.TryParse(match.Groups["code"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var code)
+            ? code
+            : null;
+    }
+
     public static double? ParsePercent(string? text)
     {
         var trimmed = text?.Trim().TrimEnd('%');
@@ -87,6 +135,16 @@ public static partial class DockerOutputParser
 
     [GeneratedRegex(@"^(?<seconds>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?<fraction>\.\d+)?(?<zone>Z|[+-]\d{2}:\d{2}) ?(?<text>.*)$")]
     private static partial Regex TimestampedLogLine();
+
+    [GeneratedRegex(@"^Exited \((?<code>\d+)\)")]
+    private static partial Regex ExitedStatus();
+
+    private static int? ParseExitCodeAttribute(EventRow row) =>
+        row.Actor?.Attributes is { } attributes
+        && attributes.TryGetValue("exitCode", out var text)
+        && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var code)
+            ? code
+            : null;
 
     private static ContainerStats ToStats(StatsRow row)
     {
@@ -140,6 +198,21 @@ public static partial class DockerOutputParser
         public string? State { get; set; }
 
         public string? Status { get; set; }
+    }
+
+    private sealed class EventRow
+    {
+        public string? Action { get; set; }
+
+        [JsonPropertyName("status")]
+        public string? Status { get; set; }
+
+        public EventActor? Actor { get; set; }
+    }
+
+    private sealed class EventActor
+    {
+        public Dictionary<string, string>? Attributes { get; set; }
     }
 
     private sealed class StatsRow

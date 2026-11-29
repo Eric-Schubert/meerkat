@@ -80,11 +80,20 @@ public sealed partial class ContainerSourceViewModel(
 {
     private const string StatusLabel = "Docker";
 
+    // Docker keeps only its latest events, so asking further back than this finds nothing more.
+    private static readonly TimeSpan LongestEventWindow = TimeSpan.FromHours(1);
+    private static readonly TimeSpan EventWindowMargin = TimeSpan.FromSeconds(30);
+
     private readonly string?[] _errors = new string?[Enum.GetValues<ErrorSource>().Length];
 
     // When each problem was first seen, so that alerts can show how long it has lasted.
     private readonly Dictionary<string, DateTimeOffset> _restartingSince = [];
     private DateTimeOffset? _failingSince;
+
+    // A container only counts as having ended under Meerkat's eyes if the list before this one was read
+    // too; after a break, such as Docker being restarted, nobody knows what happened in between.
+    private bool _listIsContinuous;
+    private DateTimeOffset _lastListAt;
 
     private CancellationTokenSource? _cancellation;
     private Task _pollingLoops = Task.CompletedTask;
@@ -136,6 +145,9 @@ public sealed partial class ContainerSourceViewModel(
 
     /// <summary>Containers stuck in a restart loop; shown as banners above the list.</summary>
     public ObservableCollection<ContainerRowViewModel> RestartingContainers { get; } = [];
+
+    /// <summary>Containers that ended without anybody having asked for it; shown as banners above the list.</summary>
+    public ObservableCollection<ContainerRowViewModel> CrashedContainers { get; } = [];
 
     public bool IsEmpty => HasLoaded && Failure is null && Containers.Count == 0;
 
@@ -306,19 +318,31 @@ public sealed partial class ContainerSourceViewModel(
         {
             Failure = ContainerFailureViewModel.From(exception, Label);
             Summary = string.Empty;
+            _listIsContinuous = false;
             UpdateStatus();
             return;
         }
 
         var ordered = containers.OrderBy(container => container.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var existing = Containers.ToDictionary(row => row.Id);
+        var ended = new List<ContainerRowViewModel>();
 
         for (var index = 0; index < ordered.Count; index++)
         {
             var info = ordered[index];
             if (existing.Remove(info.Id, out var row))
             {
+                var wasUp = row.StatusKind is ContainerStatusKind.Running or ContainerStatusKind.Restarting;
                 row.Apply(info);
+                if (row.StatusKind != ContainerStatusKind.Stopped)
+                {
+                    row.Crash = null;
+                }
+                else if (wasUp && _listIsContinuous)
+                {
+                    ended.Add(row);
+                }
+
                 var currentIndex = Containers.IndexOf(row);
                 if (currentIndex != index)
                 {
@@ -336,11 +360,52 @@ public sealed partial class ContainerSourceViewModel(
             Containers.Remove(removed);
         }
 
+        var now = timeProvider.GetLocalNow();
+        var window = _listIsContinuous ? now - _lastListAt + EventWindowMargin : EventWindowMargin;
+        _lastListAt = now;
+        _listIsContinuous = true;
+
         Failure = null;
         HasLoaded = true;
         Summary = $"{Containers.Count(row => row.IsRunning)} of {Containers.Count} running";
         OnPropertyChanged(nameof(IsEmpty));
         UpdateStatus();
+
+        // The list is shown first; why a container ended takes another question to Docker.
+        if (ended.Count > 0 && await FindCrashesAsync(ended, window < LongestEventWindow ? window : LongestEventWindow, cancellationToken))
+        {
+            UpdateStatus();
+        }
+    }
+
+    /// <summary>Marks those of the containers that ended on their own. Returns whether there is one.</summary>
+    private async Task<bool> FindCrashesAsync(List<ContainerRowViewModel> ended, TimeSpan window, CancellationToken cancellationToken)
+    {
+        var found = false;
+        foreach (var row in ended)
+        {
+            ContainerExit exit;
+            try
+            {
+                exit = await provider.GetExitAsync(row.Id, window, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The exit code in the list still tells an ordinary end from a crash.
+                exit = ContainerExit.Unknown;
+            }
+
+            // The container may have been started again while Docker was asked.
+            if (row.StatusKind != ContainerStatusKind.Stopped || !Containers.Contains(row))
+            {
+                continue;
+            }
+
+            row.Crash = ContainerCrash.From(row.Name, exit, DockerOutputParser.ParseExitCode(row.Status), timeProvider.GetLocalNow());
+            found |= row.HasCrashed;
+        }
+
+        return found;
     }
 
     private async Task RefreshStatsAsync(CancellationToken cancellationToken)
@@ -443,17 +508,26 @@ public sealed partial class ContainerSourceViewModel(
                 _restartingSince.TryAdd(row.Name, now);
             }
 
+            var crashes = Containers.Where(row => row.Crash is not null).Select(row => (Row: row, Crash: row.Crash!)).ToList();
             Status = new WidgetStatus(
                 StatusLabel,
                 $"{running}/{Containers.Count}",
-                restarting.Count > 0 ? WidgetSeverity.Warning : WidgetSeverity.Ok);
-            Alerts = [.. restarting.Select(row => new WidgetAlert(
-                WidgetSeverity.Warning,
-                $"{row.Name} keeps restarting",
+                crashes.Count > 0 ? WidgetSeverity.Error : restarting.Count > 0 ? WidgetSeverity.Warning : WidgetSeverity.Ok);
 
-                // On the own machine the container name says it all; elsewhere it matters where it runs.
-                options.IsRemote ? $"{row.Status} · {Label}" : row.Status,
-                _restartingSince[row.Name]))];
+            // On the own machine the container name says it all; elsewhere it matters where it runs.
+            Alerts =
+            [
+                .. crashes.Select(entry => new WidgetAlert(
+                    WidgetSeverity.Error,
+                    entry.Crash.Title,
+                    options.IsRemote ? $"{entry.Crash.Detail} · {Label}" : entry.Crash.Detail,
+                    entry.Crash.Since)),
+                .. restarting.Select(row => new WidgetAlert(
+                    WidgetSeverity.Warning,
+                    $"{row.Name} keeps restarting",
+                    options.IsRemote ? $"{row.Status} · {Label}" : row.Status,
+                    _restartingSince[row.Name])),
+            ];
         }
 
         var restartingRows = Failure is null
@@ -465,6 +539,16 @@ public sealed partial class ContainerSourceViewModel(
             foreach (var row in restartingRows)
             {
                 RestartingContainers.Add(row);
+            }
+        }
+
+        var crashedRows = Failure is null ? Containers.Where(row => row.HasCrashed).ToList() : [];
+        if (!CrashedContainers.SequenceEqual(crashedRows))
+        {
+            CrashedContainers.Clear();
+            foreach (var row in crashedRows)
+            {
+                CrashedContainers.Add(row);
             }
         }
 

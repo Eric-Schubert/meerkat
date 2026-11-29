@@ -123,6 +123,8 @@ The pictures show sample data.
   can be folded up
 - Start, stop and restart containers from the panel; other machines are read-only unless you allow it
 - Live log viewer with text filter, stdout/stderr toggles, pause, and a bounded line buffer
+- Reports a container that crashed, with its exit code or that it ran out of memory; a container
+  you stopped yourself, with `docker stop` or from anywhere else, is not reported
 - Warns about containers stuck in a restart loop and reports an unreachable WSL distribution, host
   or Docker daemon as an error
 - Scans the images of your containers for known vulnerabilities with Trivy, once a day and whenever
@@ -325,6 +327,12 @@ allowed to use Docker without `sudo`.
 *Refresh* sets how often Docker is asked: *Fast* lists containers every 2 seconds, *Normal* every 5
 and *Economical* every 15. Other machines are asked less often on their own, every 10, 20 or 60
 seconds, because every request opens an SSH connection.
+
+A container that ends on its own while Meerkat watches is reported as crashed, with a card in the
+status bar, until it runs again or is removed. To tell a crash from a stop, Meerkat asks Docker for
+the latest events of that container: an end that `docker stop`, `kill` or `restart` asked for is not
+a crash, and neither is a container that finished with exit code 0. What ended before Meerkat
+started, or while Docker itself was restarted, is not reported.
 
 To see the containers of another machine, enter it under [Machines](#other-machines) and add it
 with *+ Machine* on the Docker page. Meerkat then runs the docker CLI on that machine.

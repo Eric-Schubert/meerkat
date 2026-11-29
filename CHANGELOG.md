@@ -11,6 +11,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Docker: a container that crashes is reported with a card, with its exit code or that it ran out of
+  memory, and marked on the page with buttons for its logs and to start it again. A container that
+  was stopped on request, or that finished its work, is not reported.
+
 - Releases state where they come from: GitHub attests that each download was built by the release
   workflow from the tagged commit, which `gh attestation verify` checks, and a release lists the
   packages Meerkat is made of in `Meerkat-<version>-sbom.cdx.json`.

@@ -36,6 +36,14 @@ public sealed partial class SshContainerProvider(ISshClient ssh, Func<SshTarget>
 
     public Task<IReadOnlyList<ContainerStats>> GetStatsAsync(CancellationToken cancellationToken) => Task.FromResult(_latestStats);
 
+    public async Task<ContainerExit> GetExitAsync(string containerId, TimeSpan window, CancellationToken cancellationToken)
+    {
+        // Besides the validated reference the arguments are fixed words, so they can go to the shell as they are.
+        var arguments = string.Join(' ', DockerOutputParser.ExitEventArguments(Validated(containerId), window));
+        return DockerOutputParser.ParseExit(
+            await RunAsync($"docker {arguments} {JsonFormat}", $"docker events {containerId}", HostKeyPolicy.Strict, cancellationToken).ConfigureAwait(false));
+    }
+
     public async IAsyncEnumerable<LogLine> StreamLogsAsync(string containerId, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var command = $"docker logs -f --timestamps --tail {WslCliContainerProvider.LogTailLines} {Validated(containerId)}";
