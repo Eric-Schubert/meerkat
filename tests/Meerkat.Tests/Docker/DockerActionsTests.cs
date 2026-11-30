@@ -144,6 +144,30 @@ public sealed class DockerActionsTests
     }
 
     [Fact]
+    public async Task AContainerOnAMachineThatMayOnlyBeRead_IsLeftAloneEvenWhenItIsChosen()
+    {
+        var page = await StartAsync(new DockerHost { Name = "build", Address = "build.example.org", AllowActions = false });
+
+        // The search does not let such a container be chosen. Whatever reaches the action all the same, such
+        // as a choice made before the permission was taken back, must not get through to the machine.
+        foreach (var id in new[] { "restart-container", "stop-container" })
+        {
+            var action = Find(page.Actions, id);
+            var target = action.Targets!()[1].Targets.Single();
+
+            var result = await action.Run(target, CancellationToken.None);
+
+            Assert.False(result.Succeeded);
+            Assert.StartsWith("api could not be ", result.Message);
+            Assert.Equal("Meerkat may not start or stop containers on build.", result.Detail);
+        }
+
+        Assert.Empty(_remote.Actions);
+        Assert.Empty(_local.Actions);
+        await page.StopAsync();
+    }
+
+    [Fact]
     public async Task OnAnotherMachine_TheUserIsAskedFirst()
     {
         var page = await StartAsync(new DockerHost { Name = "build", Address = "build.example.org", AllowActions = true });
