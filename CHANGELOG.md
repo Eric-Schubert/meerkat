@@ -27,6 +27,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
   machine could not even be connected to, as with a password that is not stored. It now says why.
 - A machine without a name whose address has spaces around it in the settings file was shown with
   those spaces.
+- Docker: a container on another machine could still be started or stopped from the action search
+  if it was chosen there just before that machine was set to read-only. It is refused now.
 
 ## [1.15.0] - 2026-11-30
 

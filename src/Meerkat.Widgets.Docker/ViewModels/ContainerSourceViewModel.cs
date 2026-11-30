@@ -440,6 +440,13 @@ public sealed partial class ContainerSourceViewModel(
             _ => ("was restarted", "could not be restarted"),
         };
 
+        // Decided here and not only where the containers are offered: what was offered may be out of
+        // date by the time it is chosen, as when the permission was taken back in the settings meanwhile.
+        if (!CanControl)
+        {
+            return WidgetActionResult.Failure($"{container.Name} {failed}", $"Meerkat may not start or stop containers on {Label}.");
+        }
+
         var error = await RunActionAsync(token => operation switch
         {
             ContainerOperation.Start => provider.StartAsync(container.Id, token),
