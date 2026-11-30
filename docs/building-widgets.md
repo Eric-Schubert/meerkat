@@ -328,7 +328,7 @@ Request these through constructor injection.
 | `IOverlayState` | Read whether Meerkat is visible and whether the panel is open, and react to changes through `Changed`. |
 | `IWidgetSettingsStore` | Load and save a settings object for your widget. It is stored as JSON in the user's settings file. |
 | `IWidgetSecretStore` | Keep secrets such as access tokens in the Windows Credential Manager instead of the settings file. |
-| `IOverlayCommands` | Ask the shell to open the settings window, a web address in the browser or the page of a widget in the panel. |
+| `IOverlayCommands` | Ask the shell to open the settings window, the page of the settings on which machines are entered, a web address in the browser or the page of a widget in the panel. |
 
 A widget that needs to reach other machines can reference the `Meerkat.Ssh` project and request
 `ISshClient`. It runs commands through the OpenSSH client of Windows, so the user's SSH configuration,

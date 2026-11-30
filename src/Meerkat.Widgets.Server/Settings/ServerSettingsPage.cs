@@ -15,10 +15,12 @@ public sealed class ServerSettingsPage : IWidgetSettingsPage
     private readonly ServerSettingsSource _settingsSource;
     private readonly IServerProbe _probe;
     private readonly MachineRegistry _machines;
+    private readonly IOverlayCommands? _commands;
     private ServerSettingsPageViewModel? _viewModel;
 
-    public ServerSettingsPage(ServerSettingsSource settingsSource, IServerProbe probe, MachineRegistry machines)
+    public ServerSettingsPage(ServerSettingsSource settingsSource, IServerProbe probe, MachineRegistry machines, IOverlayCommands? commands = null)
     {
+        _commands = commands;
         _settingsSource = settingsSource;
         _probe = probe;
         _machines = machines;
@@ -29,7 +31,7 @@ public sealed class ServerSettingsPage : IWidgetSettingsPage
 
     public FrameworkElement CreateView()
     {
-        var viewModel = new ServerSettingsPageViewModel(_settingsSource.Current, _machines.Machines, _probe);
+        var viewModel = new ServerSettingsPageViewModel(_settingsSource.Current, _machines.Machines, _probe, _commands is null ? null : _commands.OpenMachines);
         viewModel.Changed += (_, _) => _settingsSource.Update(viewModel.ToSettings());
         _viewModel = viewModel;
         return new ServerSettingsView { DataContext = viewModel };
@@ -173,6 +175,7 @@ public sealed partial class ServerMachineOptionViewModel : ObservableObject
 public sealed partial class ServerSettingsPageViewModel : ObservableObject
 {
     private readonly IServerProbe? _probe;
+    private readonly Action? _openMachinesPage;
     private IReadOnlyList<SshMachine> _allMachines = [];
 
     // Not edited here, but part of the settings this page writes back as a whole.
@@ -191,8 +194,14 @@ public sealed partial class ServerSettingsPageViewModel : ObservableObject
 
     /// <param name="machines">The machines all widgets share; the page chooses which of them this widget watches.</param>
     /// <param name="probe">Used to check a machine on request; without it no check is offered.</param>
-    public ServerSettingsPageViewModel(ServerWidgetSettings settings, IReadOnlyList<SshMachine> machines, IServerProbe? probe = null)
+    /// <param name="openMachinesPage">Shows the page on which machines are entered; without it no link there is offered.</param>
+    public ServerSettingsPageViewModel(
+        ServerWidgetSettings settings,
+        IReadOnlyList<SshMachine> machines,
+        IServerProbe? probe = null,
+        Action? openMachinesPage = null)
     {
+        _openMachinesPage = openMachinesPage;
         _original = settings;
         _probe = probe;
         _refresh = settings.Refresh;
@@ -236,6 +245,14 @@ public sealed partial class ServerSettingsPageViewModel : ObservableObject
     public string? AddMachineHint => CanAddMachine ? null
         : _allMachines.Count == 0 ? "Enter a machine on the Machines page first."
         : "Every machine is listed already. Enter more on the Machines page.";
+
+    /// <summary>Shown while the widget watches no machine: where the first one comes from.</summary>
+    public string NoMachinesHint => _allMachines.Count == 0
+        ? "No machines yet. Enter one on the Machines page first."
+        : "No machines. Add one with “+ Machine”.";
+
+    /// <summary>True while nothing can be added because no machine was entered, and the page to enter one can be shown.</summary>
+    public bool CanOpenMachinesPage => _allMachines.Count == 0 && _openMachinesPage is not null;
 
     public string RefreshInfo =>
         "How often the machines are checked: every 15, 30 or 120 seconds. Every check opens an SSH connection. Another figure, also per machine, can be set in settings.json.";
@@ -291,6 +308,9 @@ public sealed partial class ServerSettingsPageViewModel : ObservableObject
         RaiseChanged();
     }
 
+    [RelayCommand]
+    private void OpenMachinesPage() => _openMachinesPage?.Invoke();
+
     /// <summary>Takes the machine off this widget; it stays on the shared list.</summary>
     [RelayCommand]
     private void RemoveMachine(ServerMachineOptionViewModel option)
@@ -325,6 +345,8 @@ public sealed partial class ServerSettingsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(HasMachines));
         OnPropertyChanged(nameof(CanAddMachine));
         OnPropertyChanged(nameof(AddMachineHint));
+        OnPropertyChanged(nameof(NoMachinesHint));
+        OnPropertyChanged(nameof(CanOpenMachinesPage));
     }
 
     private void OnMachineChanged(object? sender, PropertyChangedEventArgs e)

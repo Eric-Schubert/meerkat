@@ -12,6 +12,11 @@ public sealed class OverlayCommands(ErrorLog errorLog) : IOverlayCommands
     /// <summary>Raised with the id of the widget whose page is asked for.</summary>
     public event EventHandler<string>? WidgetRequested;
 
+    /// <summary>Raised when the page of the machines is asked for.</summary>
+    public event EventHandler? MachinesRequested;
+
+    public void OpenMachines() => MachinesRequested?.Invoke(this, EventArgs.Empty);
+
     public void OpenSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     public void ShowWidget(string widgetId) => WidgetRequested?.Invoke(this, widgetId);

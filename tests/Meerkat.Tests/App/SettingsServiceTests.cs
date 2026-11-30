@@ -201,6 +201,10 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(viewModel.IsGeneralSelected);
         Assert.Equal([false, false, true], viewModel.NavigationItems.Select(item => item.IsSelected));
 
+        // Without a page for the machines, being sent there changes nothing.
+        viewModel.SelectMachines();
+        Assert.Same(notes, viewModel.SelectedWidget);
+
         // The switch sits on the page of the widget and works at once.
         viewModel.SelectedWidget!.IsEnabled = true;
         Assert.True(viewModel.WidgetHotkeys[0].IsAvailable);

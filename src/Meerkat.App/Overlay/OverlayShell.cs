@@ -84,6 +84,7 @@ public sealed class OverlayShell(
         tray.SettingsRequested += (_, _) => OpenSettings();
         tray.ExitRequested += async (_, _) => await ExitAsync(restart: false);
         commands.SettingsRequested += (_, _) => OpenSettings();
+        commands.MachinesRequested += (_, _) => OpenSettings(onMachines: true);
         commands.WidgetRequested += (_, widgetId) => ShowWidget(widgetId);
         updates.RestartRequested += async (_, _) => await ExitAsync(restart: true);
         updateViewModel.PropertyChanged += (_, _) => RefreshStatus();
@@ -533,10 +534,10 @@ public sealed class OverlayShell(
         state.SetVisible(!state.IsVisible);
     }
 
-    private void OpenSettings()
+    private void OpenSettings(bool onMachines = false)
     {
         // Asked for from the panel, the settings open where the user is: on the page of the widget shown there.
-        var widgetId = state.IsPanelOpen ? panel.SelectedWidget?.Id : null;
+        var widgetId = state.IsPanelOpen && !onMachines ? panel.SelectedWidget?.Id : null;
         if (_settingsWindow is null)
         {
             _settingsWindow = new SettingsWindow { DataContext = CreateSettingsViewModel() };
@@ -544,9 +545,16 @@ public sealed class OverlayShell(
             _settingsWindow.Show();
         }
 
-        if (widgetId is not null && _settingsWindow.DataContext is SettingsViewModel viewModel)
+        if (_settingsWindow.DataContext is SettingsViewModel viewModel)
         {
-            viewModel.SelectWidget(widgetId);
+            if (onMachines)
+            {
+                viewModel.SelectMachines();
+            }
+            else if (widgetId is not null)
+            {
+                viewModel.SelectWidget(widgetId);
+            }
         }
 
         _settingsWindow.Activate();

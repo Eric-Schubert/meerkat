@@ -179,9 +179,10 @@
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
-        </ItemsControl>        <TextBlock Text="No machines. Add one with “+ Machine”." Margin="0,2,0,0">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource Overlay.Hint}">
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding HasMachines}" Value="False">
@@ -189,7 +190,12 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </TextBlock.Style>
-        </TextBlock>
+            </StackPanel.Style>
+            <TextBlock Style="{StaticResource Overlay.Hint}" Text="{Binding NoMachinesHint}" VerticalAlignment="Center" />
+            <!-- With no machine entered anywhere, "+ Machine" has nothing to offer; the way on is the Machines page. -->
+            <Button Style="{StaticResource LinkButton}" Content="Open Machines page" VerticalAlignment="Center" Margin="8,0,0,0"
+                    Command="{Binding OpenMachinesPageCommand}"
+                    Visibility="{Binding CanOpenMachinesPage, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
     </StackPanel>
 </UserControl>

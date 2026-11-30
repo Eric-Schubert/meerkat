@@ -286,6 +286,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Shows the page of the machines, as when a widget sends the user there to enter one.</summary>
+    public void SelectMachines()
+    {
+        if (NavigationItems.FirstOrDefault(item => item.Title == MachinesTitle && item.Widget is null) is { } item)
+        {
+            SelectedItem = item;
+        }
+    }
+
     [RelayCommand]
     private void OpenFile() => OpenSettingsFile?.Invoke();
 
