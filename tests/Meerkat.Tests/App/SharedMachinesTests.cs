@@ -298,6 +298,37 @@ public sealed class SharedMachinesTests : IDisposable
         Assert.StartsWith("Docker not found.", option.CheckResult);
     }
 
+    [Fact]
+    public void WithNoMachineEntered_ThePagesSendTheUserToTheMachinesPage()
+    {
+        var commands = new FakeOverlayCommands();
+        var docker = new DockerSettingsPageViewModel(new DockerWidgetSettings(), _registry.Machines, openMachinesPage: commands.OpenMachines);
+        var server = new ServerSettingsPageViewModel(new ServerWidgetSettings(), _registry.Machines, openMachinesPage: commands.OpenMachines);
+
+        // "+ Machine" has nothing to offer, so the text must not point at it; a link leads to where machines are entered.
+        Assert.False(docker.CanAddMachine);
+        Assert.Equal("No other machines yet. Enter one on the Machines page first.", docker.NoMachinesHint);
+        Assert.Equal("No machines yet. Enter one on the Machines page first.", server.NoMachinesHint);
+        Assert.True(docker.CanOpenMachinesPage);
+        Assert.True(server.CanOpenMachinesPage);
+
+        docker.OpenMachinesPageCommand.Execute(null);
+        server.OpenMachinesPageCommand.Execute(null);
+        Assert.Equal(2, commands.OpenMachinesCalls);
+
+        // Once a machine is entered, "+ Machine" is the way and the link is gone.
+        _registry.Save(new SshMachine { Name = "build", Address = "build.example.org" });
+        docker.SetMachines(_registry.Machines);
+        server.SetMachines(_registry.Machines);
+        Assert.Equal("No other machines. Add one with “+ Machine”.", docker.NoMachinesHint);
+        Assert.Equal("No machines. Add one with “+ Machine”.", server.NoMachinesHint);
+        Assert.False(docker.CanOpenMachinesPage);
+        Assert.False(server.CanOpenMachinesPage);
+
+        // Where the shell cannot be asked, no link is offered.
+        Assert.False(new ServerSettingsPageViewModel(new ServerWidgetSettings(), []).CanOpenMachinesPage);
+    }
+
     // ---- Server ----
 
     [Fact]

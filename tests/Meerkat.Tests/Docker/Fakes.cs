@@ -59,7 +59,11 @@ internal sealed class FakeOverlayCommands : IOverlayCommands
 
     public List<Uri> OpenedUrls { get; } = [];
 
+    public int OpenMachinesCalls { get; private set; }
+
     public void OpenSettings() => OpenSettingsCalls++;
+
+    public void OpenMachines() => OpenMachinesCalls++;
 
     public void OpenUrl(Uri url) => OpenedUrls.Add(url);
 }

@@ -19,6 +19,7 @@ public sealed class DockerSettingsPage : IWidgetSettingsPage
     private readonly MachineRegistry _machines;
     private readonly IDockerShellFactory _shells;
     private readonly ISshClient _ssh;
+    private readonly IOverlayCommands? _commands;
     private DockerSettingsPageViewModel? _viewModel;
 
     public DockerSettingsPage(
@@ -26,8 +27,10 @@ public sealed class DockerSettingsPage : IWidgetSettingsPage
         IWslDistributionCatalog distributionCatalog,
         MachineRegistry machines,
         IDockerShellFactory shells,
-        ISshClient ssh)
+        ISshClient ssh,
+        IOverlayCommands? commands = null)
     {
+        _commands = commands;
         _settingsSource = settingsSource;
         _distributionCatalog = distributionCatalog;
         _machines = machines;
@@ -44,7 +47,8 @@ public sealed class DockerSettingsPage : IWidgetSettingsPage
             _settingsSource.Current,
             _machines.Machines,
             _shells,
-            machine => new SshContainerProvider(_ssh, () => _machines.GetTarget(machine)).CheckAsync(CancellationToken.None));
+            machine => new SshContainerProvider(_ssh, () => _machines.GetTarget(machine)).CheckAsync(CancellationToken.None),
+            _commands is null ? null : _commands.OpenMachines);
         viewModel.Changed += (_, _) => _settingsSource.Update(viewModel.ToSettings());
         _viewModel = viewModel;
         _ = viewModel.LoadDistributionsAsync(_distributionCatalog);
@@ -220,6 +224,7 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
 {
     private readonly IDockerShellFactory? _shells;
     private readonly Func<SshMachine, Task<string>>? _checkDocker;
+    private readonly Action? _openMachinesPage;
     private IReadOnlyList<SshMachine> _allMachines = [];
 
     // Not edited here, but part of the settings this page writes back as a whole.
@@ -265,12 +270,15 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
     /// <param name="machines">The machines all widgets share; the page chooses which of them this widget shows.</param>
     /// <param name="shells">Used to look for a scanner on the systems and to install one; without it neither is offered.</param>
     /// <param name="checkDocker">Asks the Docker daemon of a machine for its version; without it no check is offered.</param>
+    /// <param name="openMachinesPage">Shows the page on which machines are entered; without it no link there is offered.</param>
     public DockerSettingsPageViewModel(
         DockerWidgetSettings settings,
         IReadOnlyList<SshMachine>? machines = null,
         IDockerShellFactory? shells = null,
-        Func<SshMachine, Task<string>>? checkDocker = null)
+        Func<SshMachine, Task<string>>? checkDocker = null,
+        Action? openMachinesPage = null)
     {
+        _openMachinesPage = openMachinesPage;
         _original = settings;
         _shells = shells;
         _checkDocker = checkDocker;
@@ -355,6 +363,14 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
     public string? AddMachineHint => CanAddMachine ? null
         : _allMachines.Count == 0 ? "Enter a machine on the Machines page first."
         : "Every machine is listed already. Enter more on the Machines page.";
+
+    /// <summary>Shown while the widget uses no other machine: where the first one comes from.</summary>
+    public string NoMachinesHint => _allMachines.Count == 0
+        ? "No other machines yet. Enter one on the Machines page first."
+        : "No other machines. Add one with “+ Machine”.";
+
+    /// <summary>True while nothing can be added because no machine was entered, and the page to enter one can be shown.</summary>
+    public bool CanOpenMachinesPage => _allMachines.Count == 0 && _openMachinesPage is not null;
 
     public bool HasIgnored => Ignored.Count > 0;
 
@@ -463,6 +479,9 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
         RaiseChanged();
     }
 
+    [RelayCommand]
+    private void OpenMachinesPage() => _openMachinesPage?.Invoke();
+
     /// <summary>Takes the machine off this widget; it stays on the shared list.</summary>
     [RelayCommand]
     private void RemoveMachine(DockerMachineOptionViewModel option)
@@ -519,6 +538,8 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
         OnPropertyChanged(nameof(HasMachines));
         OnPropertyChanged(nameof(CanAddMachine));
         OnPropertyChanged(nameof(AddMachineHint));
+        OnPropertyChanged(nameof(NoMachinesHint));
+        OnPropertyChanged(nameof(CanOpenMachinesPage));
     }
 
     private void RaiseChanged()

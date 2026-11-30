@@ -9,6 +9,18 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- Plugins: `IOverlayCommands.OpenMachines` opens the settings on the *Machines* page, for a widget
+  that needs a machine before it can do anything. With it the contracts for widgets are at
+  version 1.4; a plugin that calls it needs this version of Meerkat.
+
+### Fixed
+
+- Docker, Server: as long as no machine was entered, the settings said to add one with
+  "+ Machine", which is switched off then. They now say that a machine is entered on the *Machines*
+  page first, and a link opens that page.
+
 ## [1.15.0] - 2026-11-30
 
 ### Changed

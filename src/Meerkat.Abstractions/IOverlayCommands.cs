@@ -12,4 +12,9 @@ public interface IOverlayCommands
     void ShowWidget(string widgetId)
     {
     }
+
+    /// <summary>Opens the settings on the page where the machines all widgets share are entered.</summary>
+    void OpenMachines()
+    {
+    }
 }
