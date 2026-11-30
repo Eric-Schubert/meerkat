@@ -9,6 +9,13 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Changed
+
+- Plugins: the packages a plugin is built against are published on nuget.org, so a project needs no
+  more than a package reference. They are named `DominiqueBoerner.Meerkat.Abstractions` and
+  `DominiqueBoerner.Meerkat.Ssh` now; the assemblies and namespaces keep their names, so plugins
+  built before load as they did.
+
 ## [1.14.0] - 2026-11-30
 
 ### Added

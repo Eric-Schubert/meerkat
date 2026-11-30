@@ -168,18 +168,11 @@ also lists the plugins that were found, and says why if one does not work.
 
 ### The project
 
-The contracts are published as packages with every
-[release](https://github.com/dominique-boerner/meerkat/releases): `Meerkat.Abstractions`, and
-`Meerkat.Ssh` for widgets that reach other machines. Download them into a folder and name it as a
-package source in a `nuget.config` next to your project:
-
-```xml
-<configuration>
-  <packageSources>
-    <add key="meerkat" value="packages" />
-  </packageSources>
-</configuration>
-```
+The contracts are published as packages on nuget.org:
+[`DominiqueBoerner.Meerkat.Abstractions`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Abstractions),
+and [`DominiqueBoerner.Meerkat.Ssh`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Ssh)
+for widgets that reach other machines. The assemblies in them are named `Meerkat.Abstractions` and
+`Meerkat.Ssh`, as are the namespaces. A package reference is all a project needs:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -191,10 +184,14 @@ package source in a `nuget.config` next to your project:
   </PropertyGroup>
   <ItemGroup>
     <!-- Meerkat brings the contracts itself, so they are built against but not copied. -->
-    <PackageReference Include="Meerkat.Abstractions" Version="1.1.0" ExcludeAssets="runtime" />
+    <PackageReference Include="DominiqueBoerner.Meerkat.Abstractions" Version="1.2.0" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>
 ```
+
+Where nuget.org cannot be reached, the same packages are attached to every
+[release](https://github.com/dominique-boerner/meerkat/releases); download them into a folder and
+name it as a package source in a `nuget.config` next to the project.
 
 Name the assembly like the folder it will be installed into. There is nothing to register: the
 widget from step 2 works as it is. Its constructor may ask for the

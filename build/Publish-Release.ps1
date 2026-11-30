@@ -10,8 +10,8 @@
       - Meerkat-<version>-win-x64-setup.exe           needs Inno Setup 6.3 or later to be built
     and the packages a plugin is built against, which carry the version of the contract instead of
     that of the application:
-      - Meerkat.Abstractions.<contract version>.nupkg
-      - Meerkat.Ssh.<contract version>.nupkg
+      - DominiqueBoerner.Meerkat.Abstractions.<contract version>.nupkg
+      - DominiqueBoerner.Meerkat.Ssh.<contract version>.nupkg
     and the packages the application is made of, in the CycloneDX format:
       - Meerkat-<version>-sbom.cdx.json
 
@@ -118,7 +118,8 @@ $packages = foreach ($contract in 'Meerkat.Abstractions', 'Meerkat.Ssh') {
         throw "dotnet pack failed for $contract."
     }
 
-    Get-Item (Join-Path $OutputDirectory "$contract.*.nupkg")
+    # The package carries the name of the publisher in front of that of the project.
+    Get-Item (Join-Path $OutputDirectory "DominiqueBoerner.$contract.*.nupkg")
 }
 
 # The packages the application is made of, for those who have to know before they run it. The tool

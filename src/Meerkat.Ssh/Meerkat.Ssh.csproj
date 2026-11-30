@@ -3,12 +3,14 @@
   <PropertyGroup>
     <!-- Published as a package, so that a plugin can reach the machines the user entered. -->
     <IsPackable>true</IsPackable>
-    <PackageId>Meerkat.Ssh</PackageId>
+    <PackageId>DominiqueBoerner.Meerkat.Ssh</PackageId>
     <PackageVersion>$(ContractVersion)</PackageVersion>
     <AssemblyVersion>$(ContractVersion).0</AssemblyVersion>
     <Description>SSH access and the shared list of machines for Meerkat widgets that reach other computers.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
     <ProjectReference Include="..\Meerkat.Abstractions\Meerkat.Abstractions.csproj" />
   </ItemGroup>
 </Project>

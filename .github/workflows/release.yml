@@ -96,3 +96,23 @@ jobs:
           $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/Meerkat-$env:VERSION-win-x64-setup.exe"
           ./wingetcreate.exe update DominiqueBoerner.Meerkat --version $env:VERSION --urls $url --submit --token $env:WINGET_TOKEN
           if ($LASTEXITCODE -ne 0) { throw 'Submitting to winget failed.' }
+
+      # Brings the contracts to nuget.org, so that a plugin needs no more than a package reference.
+      # nuget.org trusts this workflow of this repository and hands out a key that lasts for one
+      # run; there is no secret to keep. It comes last, as what is published there cannot be taken back.
+      - name: Log in to nuget.org
+        if: "!contains(env.VERSION, '-')"
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: DominiqueBoerner
+
+      - name: Publish the contracts to nuget.org
+        if: "!contains(env.VERSION, '-')"
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          # The contracts keep their version until they change, so most releases find them published already.
+          dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY --skip-duplicate
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing to nuget.org failed.' }
