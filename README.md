@@ -138,8 +138,11 @@ The pictures show sample data.
   one row per branch, with status and age
 - Explains failed runs with their stages, a link to the job log and a retry button
 - Lists merge or pull requests waiting for your review and the ones you opened
+- Shows the pipeline schedules of your GitLab projects, or the workflows GitHub starts on a
+  schedule, with the result of their last run, whoever owns them and whatever ran on the branch
+  since
 - One layout for both providers; only the vocabulary changes
-- Reports failed pipelines as an error and waiting reviews as a hint
+- Reports failed pipelines and failed scheduled runs as an error and waiting reviews as a hint
 - Keeps the last data visible when the token expires or a rate limit is hit, and says so
 
 **Server widget**

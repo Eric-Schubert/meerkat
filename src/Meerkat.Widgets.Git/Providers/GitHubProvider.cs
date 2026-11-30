@@ -66,6 +66,33 @@ public sealed class GitHubProvider(HttpClient client, Uri serverUrl) : IGitProvi
         return [.. perRepository.SelectMany(runs => runs).OrderByDescending(run => run.UpdatedAt).Take(MaxRuns)];
     }
 
+    public async Task<IReadOnlyList<PipelineSchedule>> ListSchedulesAsync(
+        IReadOnlyList<GitProject> projects,
+        CancellationToken cancellationToken)
+    {
+        var perRepository = await Task.WhenAll(projects.Select(async project =>
+        {
+            using var runs = await _api
+                .GetAsync($"repos/{project.Id}/actions/runs?event=schedule&per_page={RunsPerRepository}", cancellationToken)
+                .ConfigureAwait(false);
+
+            // GitHub has no schedules of their own: a workflow that was started by its schedule has one.
+            // When it runs next is written in the workflow file only.
+            var actionsPage = new Uri(serverUrl, $"/{project.Id}/actions").AbsoluteUri;
+            return runs.RootElement.GetObject("workflow_runs").Items()
+                .GroupBy(run => run.GetText("workflow_id"))
+                .Select(group =>
+                {
+                    var lastRun = ToRun(project, group.First());
+                    return new PipelineSchedule(
+                        project, group.Key, lastRun.WorkflowName ?? string.Empty, lastRun.Ref, IsActive: true, NextRunAt: null, lastRun, actionsPage);
+                })
+                .ToList();
+        })).ConfigureAwait(false);
+
+        return [.. perRepository.SelectMany(schedules => schedules).OrderByDescending(schedule => schedule.LastRun?.UpdatedAt)];
+    }
+
     public async Task<IReadOnlyList<PipelineStage>> GetStagesAsync(PipelineRun run, CancellationToken cancellationToken)
     {
         using var jobs = await _api

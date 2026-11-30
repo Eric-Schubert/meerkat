@@ -39,6 +39,76 @@ public class GitProviderTests
     }
 
     [Fact]
+    public async Task GitLab_ListsSchedulesWithTheirLastPipeline()
+    {
+        _http.Respond("/api/v4/projects/7/pipeline_schedules", """
+                [
+                  {"id":5,"description":"Nightly build","ref":"main","cron":"0 2 * * *","next_run_at":"2026-11-28T02:00:00Z","active":true},
+                  {"id":6,"description":"Cleanup","ref":"main","cron":"0 4 * * 0","next_run_at":"2026-11-29T04:00:00Z","active":false},
+                  {"id":8,"description":"Yearly report","ref":"release","cron":"0 0 1 1 *","next_run_at":"2027-01-01T00:00:00Z","active":true}
+                ]
+                """)
+            .Respond("/api/v4/projects/7/pipeline_schedules/5", """{"id":5,"last_pipeline":{"id":201,"sha":"a1","ref":"main","status":"failed"}}""")
+            .Respond("/api/v4/projects/7/pipeline_schedules/6", """{"id":6,"last_pipeline":null}""")
+            .Respond("/api/v4/projects/7/pipeline_schedules/8", """{"id":8,"last_pipeline":{"id":150,"sha":"b2","ref":"release","status":"success"}}""")
+            .Respond("/api/v4/projects/7/pipelines?source=schedule", """
+                [{"id":201,"ref":"main","status":"failed","updated_at":"2026-11-27T02:10:00Z","created_at":"2026-11-27T02:00:00Z","web_url":"https://gitlab.example.com/p/201"}]
+                """)
+            .Respond("/api/v4/projects/7/pipelines/150", """
+                {"id":150,"ref":"release","status":"success","updated_at":"2026-01-01T00:20:00Z","created_at":"2026-01-01T00:00:00Z","web_url":"https://gitlab.example.com/p/150"}
+                """);
+        using var provider = new GitLabProvider(_http.CreateClient(GitLabApi), new Uri("https://gitlab.example.com"));
+
+        var schedules = await provider.ListSchedulesAsync([GitLabProject], CancellationToken.None);
+
+        // The one that ran last comes first, the one that never ran last.
+        Assert.Equal(["Nightly build", "Yearly report", "Cleanup"], schedules.Select(schedule => schedule.Name));
+        Assert.Equal(["201", "150", null], schedules.Select(schedule => schedule.LastRun?.Id));
+        Assert.Equal(PipelineStatus.Failed, schedules[0].LastRun?.Status);
+        Assert.Equal(new DateTimeOffset(2026, 11, 27, 2, 10, 0, TimeSpan.Zero), schedules[0].LastRun?.UpdatedAt);
+        Assert.Equal("https://gitlab.example.com/p/150", schedules[1].LastRun?.WebUrl);
+        Assert.Equal("release", schedules[1].Ref);
+        Assert.Equal(new DateTimeOffset(2026, 11, 28, 2, 0, 0, TimeSpan.Zero), schedules[0].NextRunAt);
+        Assert.Equal("https://gitlab.example.com/shop/shop-core/-/pipeline_schedules", schedules[0].WebUrl);
+
+        // A schedule that is switched off does not run next, whatever GitLab still calculates for it.
+        Assert.False(schedules[2].IsActive);
+        Assert.Null(schedules[2].NextRunAt);
+
+        // Schedules belong to the project, so the user's name plays no part.
+        Assert.DoesNotContain(_http.Requests, request => request.Contains("username="));
+    }
+
+    [Fact]
+    public async Task GitLab_LeavesOutTheSchedulesOfAProjectThatDoesNotShowThem()
+    {
+        var portal = new GitProject("9", "shop/shop-portal");
+        _http.Respond("/api/v4/projects/7/pipeline_schedules", """{"message":"403 Forbidden"}""", HttpStatusCode.Forbidden)
+            .Respond("/api/v4/projects/9/pipeline_schedules", """[{"id":3,"description":"Nightly","ref":"main","active":true}]""")
+            .Respond("/api/v4/projects/9/pipeline_schedules/3", """{"id":3}""")
+            .Respond("/api/v4/projects/9/pipelines?source=schedule", "[]");
+        using var provider = new GitLabProvider(_http.CreateClient(GitLabApi), new Uri("https://gitlab.example.com"));
+
+        var schedule = Assert.Single(await provider.ListSchedulesAsync([GitLabProject, portal], CancellationToken.None));
+
+        Assert.Equal("Nightly", schedule.Name);
+        Assert.Equal(portal, schedule.Project);
+        Assert.Null(schedule.LastRun);
+        Assert.True(schedule.IsActive);
+    }
+
+    [Fact]
+    public async Task GitLab_DoesNotHideARejectedTokenBehindMissingSchedules()
+    {
+        _http.Respond("/api/v4/projects/7/pipeline_schedules", """{"message":"401 Unauthorized"}""", HttpStatusCode.Unauthorized);
+        using var provider = new GitLabProvider(_http.CreateClient(GitLabApi), new Uri("https://gitlab.example.com"));
+
+        var exception = await Assert.ThrowsAsync<GitProviderException>(() => provider.ListSchedulesAsync([GitLabProject], CancellationToken.None));
+
+        Assert.Equal(GitFailureKind.Unauthorized, exception.Kind);
+    }
+
+    [Fact]
     public async Task GitLab_SummarizesJobsAsStagesInExecutionOrder()
     {
         _http.Respond("/api/v4/projects/7/pipelines/102/jobs", """
@@ -127,6 +197,29 @@ public class GitProviderTests
         Assert.Equal("#41", runs[0].Number);
         Assert.Equal("CI", runs[0].WorkflowName);
         Assert.Contains(_http.Requests, request => request.Contains("/repos/acme/shop/actions/runs") && request.EndsWith("&actor=dev"));
+    }
+
+    [Fact]
+    public async Task GitHub_TreatsWorkflowsStartedByTheirScheduleAsSchedules()
+    {
+        _http.Respond("/repos/acme/shop/actions/runs?event=schedule", """
+            {"workflow_runs":[
+              {"id":9103,"workflow_id":77,"run_number":212,"name":"Nightly","head_branch":"main","status":"completed","conclusion":"failure","updated_at":"2026-11-27T02:10:00Z","run_started_at":"2026-11-27T02:00:00Z","html_url":"https://github.com/acme/shop/actions/runs/9103"},
+              {"id":9102,"workflow_id":78,"run_number":30,"name":"Stale issues","head_branch":"main","status":"completed","conclusion":"success","updated_at":"2026-11-26T06:00:00Z","run_started_at":"2026-11-26T05:59:00Z","html_url":"https://github.com/acme/shop/actions/runs/9102"},
+              {"id":9101,"workflow_id":77,"run_number":211,"name":"Nightly","head_branch":"main","status":"completed","conclusion":"success","updated_at":"2026-11-26T02:10:00Z","run_started_at":"2026-11-26T02:00:00Z","html_url":"https://github.com/acme/shop/actions/runs/9101"}
+            ]}
+            """);
+        using var provider = new GitHubProvider(_http.CreateClient(GitHubApi), new Uri("https://github.com"));
+
+        var schedules = await provider.ListSchedulesAsync([GitHubRepository], CancellationToken.None);
+
+        Assert.Equal(["Nightly", "Stale issues"], schedules.Select(schedule => schedule.Name));
+        Assert.Equal(["9103", "9102"], schedules.Select(schedule => schedule.LastRun?.Id));
+        Assert.Equal(PipelineStatus.Failed, schedules[0].LastRun?.Status);
+        Assert.Equal("77", schedules[0].Id);
+        Assert.Equal("main", schedules[0].Ref);
+        Assert.Null(schedules[0].NextRunAt);
+        Assert.Equal("https://github.com/acme/shop/actions", schedules[0].WebUrl);
     }
 
     [Fact]

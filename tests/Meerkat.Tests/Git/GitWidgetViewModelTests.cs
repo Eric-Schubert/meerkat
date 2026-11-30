@@ -71,8 +71,11 @@ public class GitWidgetViewModelTests
         // Green pipelines need no explanation, so their stages are not requested.
         Assert.Equal(["11", "12", "13"], GitLab.StageRequests);
 
-        Assert.Equal(["Pipelines", "Reviews for me", "My MRs"], viewModel.Tabs.Select(tab => tab.Label));
-        Assert.Equal([4, 2, 0], viewModel.Tabs.Select(tab => tab.Count));
+        Assert.Equal(["Pipelines", "Reviews for me", "My MRs", "Schedules"], viewModel.Tabs.Select(tab => tab.Label));
+        Assert.Equal([4, 2, 0, 0], viewModel.Tabs.Select(tab => tab.Count));
+
+        // Without schedules there is no tab for them.
+        Assert.Equal([true, true, true, false], viewModel.Tabs.Select(tab => tab.IsVisible));
         Assert.True(viewModel.Tabs[1].NeedsAttention);
         Assert.Equal("GitLab · 1 project", viewModel.ProviderSummary);
 
@@ -150,6 +153,51 @@ public class GitWidgetViewModelTests
     }
 
     [Fact]
+    public async Task Schedules_ShowTheirLastRunAndReportTheFailedOnes()
+    {
+        var now = DateTimeOffset.Now;
+        var onMain = Run("41", "main", PipelineStatus.Failed, now.AddMinutes(-5));
+        GitLab.Runs.Add(onMain);
+        GitLab.Schedules.AddRange(
+        [
+            Schedule("1", "Nightly build", Run("31", "main", PipelineStatus.Failed, now.AddHours(-7)), now.AddHours(17).AddMinutes(1)),
+            Schedule("2", "Smoke test", onMain, now.AddMinutes(56)),
+            Schedule("3", "Dependency check", Run("32", "main", PipelineStatus.Success, now.AddDays(-3)), now.AddDays(4).AddMinutes(1)),
+            Schedule("4", "Cleanup", lastRun: null, nextRunAt: null) with { IsActive = false },
+        ]);
+        var viewModel = await LoadAsync();
+
+        Assert.Equal(["failed", "failed", "successful", "not run yet"], viewModel.Schedules.Select(row => row.StatusText));
+        Assert.Equal(["7 h ago", "5 min ago", "3 d ago", string.Empty], viewModel.Schedules.Select(row => row.TimeText));
+        Assert.Equal(["main · next in 17 h", "main · next in 55 min", "main · next in 4 d", "main · inactive"], viewModel.Schedules.Select(row => row.DetailText));
+        Assert.Equal("shop-core", viewModel.Schedules[0].ProjectName);
+        Assert.Equal("https://git.example.com/p/31", viewModel.Schedules[0].WebUrl);
+
+        // Without a run, the page of the schedule is what there is to open.
+        Assert.Equal("https://git.example.com/schedules", viewModel.Schedules[3].WebUrl);
+
+        Assert.True(viewModel.Tabs[3].IsVisible);
+        Assert.Equal(4, viewModel.Tabs[3].Count);
+
+        // The run that is also the latest on its branch is counted and reported once, as a pipeline.
+        Assert.Equal(new WidgetStatus("Pipelines", "1/3", WidgetSeverity.Error), viewModel.Status);
+        Assert.Equal(["1 pipeline failed", "1 scheduled pipeline failed"], viewModel.Alerts.Select(alert => alert.Title));
+        Assert.Equal("shop-core · Nightly build", viewModel.Alerts[1].Detail);
+        Assert.Equal(WidgetSeverity.Error, viewModel.Alerts[1].Severity);
+
+        // When the last schedule is gone, so is the tab that was showing it.
+        viewModel.SelectTabCommand.Execute(viewModel.Tabs[3]);
+        Assert.True(viewModel.ShowSchedules);
+        GitLab.Schedules.Clear();
+        await viewModel.RefreshAsync(CancellationToken.None);
+
+        Assert.False(viewModel.Tabs[3].IsVisible);
+        Assert.True(viewModel.ShowPipelines);
+        Assert.True(viewModel.Tabs[0].IsSelected);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
     public async Task GitHub_UsesItsOwnVocabularyOnTheSameLayout()
     {
         var settings = new GitWidgetSettings { Provider = GitProviderKind.GitHub, ServerUrl = GitWidgetSettings.DefaultGitHubUrl };
@@ -161,7 +209,7 @@ public class GitWidgetViewModelTests
         await viewModel.RefreshAsync(CancellationToken.None);
         await viewModel.StopAsync();
 
-        Assert.Equal(["Workflow runs", "Reviews for me", "My PRs"], viewModel.Tabs.Select(tab => tab.Label));
+        Assert.Equal(["Workflow runs", "Reviews for me", "My PRs", "Schedules"], viewModel.Tabs.Select(tab => tab.Label));
         Assert.Equal("GitHub · 0 repositories", viewModel.ProviderSummary);
         var row = Assert.Single(viewModel.Pipelines);
         Assert.Equal("main · CI", row.RefText);
@@ -230,7 +278,7 @@ public class GitWidgetViewModelTests
 
         Assert.Equal([new Uri("https://git.example.com/p/11")], _overlayCommands.OpenedUrls);
         Assert.Equal(["11"], GitLab.Retried);
-        Assert.Equal([false, false, true], viewModel.Tabs.Select(tab => tab.IsSelected));
+        Assert.Equal([false, false, true, false], viewModel.Tabs.Select(tab => tab.IsSelected));
         Assert.True(viewModel.ShowMyChangeRequests);
         Assert.False(viewModel.ShowPipelines);
         Assert.True(GitLab.IsDisposed);
@@ -385,6 +433,9 @@ public class GitWidgetViewModelTests
             _overlayCommands,
             TimeProvider.System);
     }
+
+    private static PipelineSchedule Schedule(string id, string name, PipelineRun? lastRun, DateTimeOffset? nextRunAt) =>
+        new(Core, id, name, "main", IsActive: true, nextRunAt, lastRun, "https://git.example.com/schedules");
 
     private static PipelineRun Run(string id, string branch, PipelineStatus status, DateTimeOffset time) =>
         new(Core, id, $"#{id}", branch, WorkflowName: null, status, time.AddSeconds(-1), time.AddSeconds(-1), $"https://git.example.com/p/{id}");

@@ -37,6 +37,20 @@ public sealed record PipelineRun(
     DateTimeOffset? StartedAt,
     string WebUrl);
 
+/// <summary>A pipeline schedule on GitLab or a workflow that runs on a schedule on GitHub.</summary>
+/// <param name="NextRunAt">Null where the provider does not tell, or the schedule is switched off.</param>
+/// <param name="LastRun">Null as long as the schedule has not run.</param>
+/// <param name="WebUrl">The page of the schedule, for when there is no run to open.</param>
+public sealed record PipelineSchedule(
+    GitProject Project,
+    string Id,
+    string Name,
+    string Ref,
+    bool IsActive,
+    DateTimeOffset? NextRunAt,
+    PipelineRun? LastRun,
+    string WebUrl);
+
 /// <summary>A stage on GitLab or a job on GitHub.</summary>
 public sealed record PipelineStage(string Name, PipelineStatus Status, string? LogUrl);
 

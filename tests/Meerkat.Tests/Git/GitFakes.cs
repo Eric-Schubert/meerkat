@@ -68,6 +68,8 @@ internal sealed class FakeGitProvider(GitProviderKind kind) : IGitProvider
 
     public List<PipelineRun> Runs { get; } = [];
 
+    public List<PipelineSchedule> Schedules { get; } = [];
+
     public Dictionary<string, IReadOnlyList<PipelineStage>> Stages { get; } = [];
 
     public List<ChangeRequest> ReviewRequests { get; } = [];
@@ -89,6 +91,9 @@ internal sealed class FakeGitProvider(GitProviderKind kind) : IGitProvider
 
     public Task<IReadOnlyList<PipelineRun>> ListPipelinesAsync(IReadOnlyList<GitProject> projects, bool onlyMine, CancellationToken cancellationToken) =>
         Result<IReadOnlyList<PipelineRun>>([.. Runs]);
+
+    public Task<IReadOnlyList<PipelineSchedule>> ListSchedulesAsync(IReadOnlyList<GitProject> projects, CancellationToken cancellationToken) =>
+        Result<IReadOnlyList<PipelineSchedule>>([.. Schedules]);
 
     public Task<IReadOnlyList<PipelineStage>> GetStagesAsync(PipelineRun run, CancellationToken cancellationToken)
     {
