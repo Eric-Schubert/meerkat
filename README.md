@@ -96,6 +96,7 @@ The pictures show sample data.
 - [Building from source](#building-from-source)
 - [Writing widgets](#writing-widgets)
 - [Releases](#releases)
+- [Contributing](#contributing)
 - [License](#license)
 ## Features
 
@@ -558,6 +559,11 @@ the contracts only reaches those who build plugins when `ContractVersion` was ra
 
 Tags with a suffix, such as `v1.0.0-beta.1`, are published as pre-releases. To produce the same
 archives locally, run `./build/Publish-Release.ps1 -Version 1.0.0`.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tells how to
+report something, what a change should come with, and when a widget is better off as a plugin.
 
 ## License
 

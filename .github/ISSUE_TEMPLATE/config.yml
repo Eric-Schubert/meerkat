@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/dominique-boerner/meerkat/security/advisories/new
+    about: Reported in private, so that only the maintainer sees it.
+  - name: Building a widget of your own
+    url: https://github.com/dominique-boerner/meerkat/blob/main/docs/building-widgets.md
+    about: How a widget is written and shipped as a plugin.
