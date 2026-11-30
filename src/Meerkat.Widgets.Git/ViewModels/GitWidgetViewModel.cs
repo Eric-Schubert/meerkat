@@ -33,6 +33,7 @@ public sealed partial class GitWidgetViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowPipelines))]
     [NotifyPropertyChangedFor(nameof(ShowReviewRequests))]
     [NotifyPropertyChangedFor(nameof(ShowMyChangeRequests))]
+    [NotifyPropertyChangedFor(nameof(ShowSchedules))]
     private GitTab _selectedTab = GitTab.Pipelines;
 
     [ObservableProperty]
@@ -64,7 +65,13 @@ public sealed partial class GitWidgetViewModel : ObservableObject
         _overlayCommands = overlayCommands;
         _timeProvider = timeProvider;
         Terminology = GitTerminology.For(settingsSource.Current.Provider);
-        Tabs = [new GitTabViewModel(GitTab.Pipelines) { IsSelected = true }, new GitTabViewModel(GitTab.ReviewRequests), new GitTabViewModel(GitTab.MyChangeRequests)];
+        Tabs =
+        [
+            new GitTabViewModel(GitTab.Pipelines) { IsSelected = true },
+            new GitTabViewModel(GitTab.ReviewRequests),
+            new GitTabViewModel(GitTab.MyChangeRequests),
+            new GitTabViewModel(GitTab.Schedules) { IsVisible = false },
+        ];
         ApplySettingsTexts();
     }
 
@@ -73,6 +80,8 @@ public sealed partial class GitWidgetViewModel : ObservableObject
     public ObservableCollection<ChangeRequestRowViewModel> ReviewRequests { get; } = [];
 
     public ObservableCollection<ChangeRequestRowViewModel> MyChangeRequests { get; } = [];
+
+    public ObservableCollection<ScheduleRowViewModel> Schedules { get; } = [];
 
     public IReadOnlyList<GitTabViewModel> Tabs { get; }
 
@@ -87,6 +96,8 @@ public sealed partial class GitWidgetViewModel : ObservableObject
     public bool ShowReviewRequests => SelectedTab == GitTab.ReviewRequests;
 
     public bool ShowMyChangeRequests => SelectedTab == GitTab.MyChangeRequests;
+
+    public bool ShowSchedules => SelectedTab == GitTab.Schedules;
 
     /// <summary>The widget's entry in the status bar; null while no provider is connected.</summary>
     public WidgetStatus? Status { get; private set; }
@@ -142,7 +153,8 @@ public sealed partial class GitWidgetViewModel : ObservableObject
             var runsTask = provider.ListPipelinesAsync(settings.Projects, settings.OnlyMyBranches, cancellationToken);
             var reviewsTask = provider.ListReviewRequestsAsync(cancellationToken);
             var mineTask = provider.ListMyChangeRequestsAsync(cancellationToken);
-            await Task.WhenAll(runsTask, reviewsTask, mineTask);
+            var schedulesTask = provider.ListSchedulesAsync(settings.Projects, cancellationToken);
+            await Task.WhenAll(runsTask, reviewsTask, mineTask, schedulesTask);
 
             // Stages explain everything that is not simply green, and are not worth a request otherwise.
             var runs = await runsTask;
@@ -155,6 +167,7 @@ public sealed partial class GitWidgetViewModel : ObservableObject
             Replace(Pipelines, runs.Select((run, index) => new PipelineRowViewModel(run, stages[index], Terminology, now)));
             Replace(ReviewRequests, (await reviewsTask).Select(request => new ChangeRequestRowViewModel(request, now)));
             Replace(MyChangeRequests, (await mineTask).Select(request => new ChangeRequestRowViewModel(request, now)));
+            Replace(Schedules, (await schedulesTask).Select(schedule => new ScheduleRowViewModel(schedule, now)));
 
             _lastRefreshed = now;
             Failure = null;
@@ -451,6 +464,7 @@ public sealed partial class GitWidgetViewModel : ObservableObject
         Tabs[0].Label = Terminology.PipelinesTitle;
         Tabs[1].Label = "Reviews for me";
         Tabs[2].Label = $"My {Terminology.ChangeRequestsAbbreviation}";
+        Tabs[3].Label = "Schedules";
         UpdateSummaries();
     }
 
@@ -461,6 +475,15 @@ public sealed partial class GitWidgetViewModel : ObservableObject
         Tabs[1].Count = ReviewRequests.Count;
         Tabs[1].NeedsAttention = ReviewRequests.Count > 0;
         Tabs[2].Count = MyChangeRequests.Count;
+        Tabs[3].Count = Schedules.Count;
+
+        // Most projects have no schedules, and an empty tab would only take room from the others.
+        Tabs[3].IsVisible = Schedules.Count > 0;
+        if (!Tabs[3].IsVisible && SelectedTab == GitTab.Schedules)
+        {
+            SelectTab(Tabs[0]);
+        }
+
         UpdateTimes();
         UpdateStatus();
     }
@@ -487,10 +510,20 @@ public sealed partial class GitWidgetViewModel : ObservableObject
         {
             _failingSince = null;
             var failed = Pipelines.Where(row => row.IsFailed).ToList();
+
+            // A scheduled run that is also the latest of its branch is in the list of pipelines already.
+            var listed = Pipelines.Select(row => (row.Run.Project.Id, row.Run.Id)).ToHashSet();
+            var scheduled = Schedules
+                .Where(row => row.Schedule.LastRun is { } run && !listed.Contains((run.Project.Id, run.Id)))
+                .ToList();
+            var failedSchedules = scheduled.Where(row => row.IsFailed).ToList();
+
+            var total = Pipelines.Count + scheduled.Count;
+            var failedTotal = failed.Count + failedSchedules.Count;
             Status = new WidgetStatus(
                 Terminology.PipelinesTitle,
-                $"{Pipelines.Count - failed.Count}/{Pipelines.Count}",
-                failed.Count > 0 ? WidgetSeverity.Error : WidgetSeverity.Ok);
+                $"{total - failedTotal}/{total}",
+                failedTotal > 0 ? WidgetSeverity.Error : WidgetSeverity.Ok);
 
             if (failed.Count > 0)
             {
@@ -506,6 +539,16 @@ public sealed partial class GitWidgetViewModel : ObservableObject
                 {
                     Action = _provider is null ? null : new WidgetAlertAction("Run again", RetryActionId),
                 });
+            }
+
+            if (failedSchedules.Count > 0)
+            {
+                var noun = failedSchedules.Count == 1 ? Terminology.PipelineSingular : Terminology.PipelinesTitle;
+                alerts.Add(new WidgetAlert(
+                    WidgetSeverity.Error,
+                    $"{failedSchedules.Count} scheduled {noun.ToLowerInvariant()} failed",
+                    string.Join(" · ", failedSchedules.Select(row => $"{row.ProjectName} · {row.Name}")),
+                    failedSchedules.Min(row => row.Schedule.LastRun!.UpdatedAt)));
             }
         }
 
@@ -540,6 +583,11 @@ public sealed partial class GitWidgetViewModel : ObservableObject
         {
             changeRequest.UpdateTime(now);
         }
+
+        foreach (var schedule in Schedules)
+        {
+            schedule.UpdateTime(now);
+        }
     }
 
     private void OnSettingsChanged(object? sender, EventArgs e)
@@ -548,6 +596,7 @@ public sealed partial class GitWidgetViewModel : ObservableObject
         Pipelines.Clear();
         ReviewRequests.Clear();
         MyChangeRequests.Clear();
+        Schedules.Clear();
         _lastRefreshed = null;
         RebuildProvider();
         _wake.TrySetResult();

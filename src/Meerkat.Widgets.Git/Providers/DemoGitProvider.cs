@@ -34,6 +34,21 @@ public sealed class DemoGitProvider(GitProviderKind kind) : IGitProvider
         ]);
     }
 
+    public Task<IReadOnlyList<PipelineSchedule>> ListSchedulesAsync(IReadOnlyList<GitProject> projects, CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.Now;
+        const string page = "https://example.com/schedules";
+
+        // GitHub does not tell when a workflow runs next.
+        DateTimeOffset? Next(TimeSpan delay) => kind == GitProviderKind.GitLab ? now + delay : null;
+        return Task.FromResult<IReadOnlyList<PipelineSchedule>>(
+        [
+            new(Core, "1", "Nightly build", "main", true, Next(TimeSpan.FromHours(17)), Run(Core, "48160", "main", PipelineStatus.Failed, now.AddHours(-7)), page),
+            new(Portal, "2", "Dependency check", "main", true, Next(TimeSpan.FromDays(4)), Run(Portal, "47912", "main", PipelineStatus.Success, now.AddDays(-3)), page),
+            new(Core, "3", "Weekly cleanup", "main", true, Next(TimeSpan.FromDays(2)), null, page),
+        ]);
+    }
+
     public Task<IReadOnlyList<PipelineStage>> GetStagesAsync(PipelineRun run, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PipelineStage>>(run.Status switch
         {

@@ -213,6 +213,45 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- One line per schedule, with the state of its last run. -->
+        <DataTemplate x:Key="ScheduleRow">
+            <Grid Margin="6,6,4,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ContentControl Grid.Column="0"
+                                Content="{Binding Status}"
+                                ContentTemplate="{StaticResource StatusBadge}"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center"
+                                Focusable="False" />
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding ProjectName, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="·" />
+                        <Run Text="{Binding Name, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding DetailText}"
+                               FontFamily="{DynamicResource Overlay.MonoFont}"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource Overlay.TextMuted}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Style="{StaticResource StatusText}" Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Text="{Binding TimeText}" Foreground="{DynamicResource Overlay.TextMuted}" VerticalAlignment="Center" />
+                <Button Grid.Column="4"
+                        Style="{StaticResource LinkButton}"
+                        Content="Open"
+                        VerticalAlignment="Center"
+                        Command="{Binding DataContext.OpenUrlCommand, ElementName=Root}"
+                        CommandParameter="{Binding WebUrl}" />
+            </Grid>
+        </DataTemplate>
+
         <DataTemplate x:Key="ChangeRequestRow">
             <Grid Margin="6,6,4,6">
                 <Grid.ColumnDefinitions>
@@ -288,7 +327,8 @@
                     CommandParameter="{Binding}"
                     AutomationProperties.Name="{Binding Label}"
                     Focusable="False"
-                    Cursor="Hand">
+                    Cursor="Hand"
+                    Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" Background="Transparent" CornerRadius="5" Padding="10,5" Margin="0,0,4,0">
@@ -393,6 +433,13 @@
                           Focusable="False"
                           Visibility="{Binding ShowMyChangeRequests, Converter={StaticResource BoolToVisibility}}">
                 <ItemsControl ItemsSource="{Binding MyChangeRequests}" ItemTemplate="{StaticResource ChangeRequestRow}" Focusable="False" />
+            </ScrollViewer>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False"
+                          Visibility="{Binding ShowSchedules, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl ItemsSource="{Binding Schedules}" ItemTemplate="{StaticResource ScheduleRow}" Focusable="False" />
             </ScrollViewer>
         </Grid>
     </DockPanel>

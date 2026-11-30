@@ -21,6 +21,12 @@ public interface IGitProvider : IDisposable
         bool onlyMine,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Returns the schedules of the given projects with their last run, whoever owns them and whatever
+    /// ran on their branch since.
+    /// </summary>
+    Task<IReadOnlyList<PipelineSchedule>> ListSchedulesAsync(IReadOnlyList<GitProject> projects, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PipelineStage>> GetStagesAsync(PipelineRun run, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ChangeRequest>> ListReviewRequestsAsync(CancellationToken cancellationToken);

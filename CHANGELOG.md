@@ -9,6 +9,14 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- Git: a *Schedules* tab lists the pipeline schedules of your GitLab projects with the result of
+  their last run and when they run next. It shows them whoever owns them, and also when a later
+  pipeline on the same branch has taken their place in the list of pipelines. On GitHub it lists the
+  workflows that were started by their schedule. A scheduled run that failed is reported with a
+  card. The tab only appears when there are schedules.
+
 ## [1.13.0] - 2026-11-29
 
 ### Added

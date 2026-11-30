@@ -73,6 +73,63 @@ public sealed partial class PipelineRowViewModel : ObservableObject
             : $"{RelativeTime.Format(now - Run.UpdatedAt)} ago";
 }
 
+public sealed partial class ScheduleRowViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _timeText = string.Empty;
+
+    [ObservableProperty]
+    private string _detailText = string.Empty;
+
+    public ScheduleRowViewModel(PipelineSchedule schedule, DateTimeOffset now)
+    {
+        Schedule = schedule;
+        UpdateTime(now);
+    }
+
+    public PipelineSchedule Schedule { get; }
+
+    /// <summary>The state of the last run. A schedule that has not run yet is waiting for its first one.</summary>
+    public PipelineStatus Status => Schedule.LastRun?.Status ?? PipelineStatus.Waiting;
+
+    public bool IsFailed => Status == PipelineStatus.Failed;
+
+    public string ProjectName => Schedule.Project.Name[(Schedule.Project.Name.LastIndexOf('/') + 1)..];
+
+    public string Name => Schedule.Name;
+
+    public string StatusText => Schedule.LastRun?.Status switch
+    {
+        null => "not run yet",
+        PipelineStatus.Success => "successful",
+        PipelineStatus.Failed => "failed",
+        PipelineStatus.Running => "running",
+        PipelineStatus.Waiting => "waiting",
+        _ => "canceled",
+    };
+
+    /// <summary>The last run, or the page of the schedule as long as there is none.</summary>
+    public string WebUrl => Schedule.LastRun?.WebUrl ?? Schedule.WebUrl;
+
+    public void UpdateTime(DateTimeOffset now)
+    {
+        TimeText = Schedule.LastRun switch
+        {
+            null => string.Empty,
+            { Status: PipelineStatus.Running } run => $"for {RelativeTime.Format(now - (run.StartedAt ?? run.UpdatedAt))}",
+            var run => $"{RelativeTime.Format(now - run.UpdatedAt)} ago",
+        };
+
+        var next = Schedule switch
+        {
+            { IsActive: false } => "inactive",
+            { NextRunAt: { } time } => $"next in {RelativeTime.Format(time - now)}",
+            _ => null,
+        };
+        DetailText = next is null ? Schedule.Ref : $"{Schedule.Ref} · {next}";
+    }
+}
+
 public sealed partial class ChangeRequestRowViewModel(ChangeRequest changeRequest, DateTimeOffset now) : ObservableObject
 {
     [ObservableProperty]
@@ -96,6 +153,7 @@ public enum GitTab
     Pipelines,
     ReviewRequests,
     MyChangeRequests,
+    Schedules,
 }
 
 public sealed partial class GitTabViewModel(GitTab tab) : ObservableObject
@@ -112,6 +170,10 @@ public sealed partial class GitTabViewModel(GitTab tab) : ObservableObject
     /// <summary>Highlights the count, used for reviews that are waiting for the user.</summary>
     [ObservableProperty]
     private bool _needsAttention;
+
+    /// <summary>False for a tab that has nothing to show for most users, as long as it is empty.</summary>
+    [ObservableProperty]
+    private bool _isVisible = true;
 
     public GitTab Tab { get; } = tab;
 }

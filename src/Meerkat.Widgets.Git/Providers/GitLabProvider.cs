@@ -9,6 +9,7 @@ public sealed class GitLabProvider(HttpClient client, Uri serverUrl) : IGitProvi
     private const int PipelinesPerProject = 30;
     private const int BranchesPerProject = 3;
     private const int MaxPipelines = 8;
+    private const int SchedulesPerProject = 20;
 
     private readonly GitApiClient _api = new(client, "GitLab");
     private string? _userName;
@@ -66,6 +67,29 @@ public sealed class GitLabProvider(HttpClient client, Uri serverUrl) : IGitProvi
         return [.. perProject.SelectMany(runs => runs).OrderByDescending(run => run.UpdatedAt).Take(MaxPipelines)];
     }
 
+    public async Task<IReadOnlyList<PipelineSchedule>> ListSchedulesAsync(
+        IReadOnlyList<GitProject> projects,
+        CancellationToken cancellationToken)
+    {
+        var perProject = await Task.WhenAll(projects.Select(async project =>
+        {
+            try
+            {
+                return await ListSchedulesAsync(project, cancellationToken).ConfigureAwait(false);
+            }
+            catch (GitProviderException exception) when (exception.Kind == GitFailureKind.Other)
+            {
+                // Schedules need more rights than pipelines do. A project that keeps them to itself
+                // must not take the pipelines and reviews of all projects down with it.
+                return [];
+            }
+        })).ConfigureAwait(false);
+
+        return [.. perProject
+            .SelectMany(schedules => schedules)
+            .OrderByDescending(schedule => schedule.LastRun?.UpdatedAt ?? DateTimeOffset.MinValue)];
+    }
+
     public async Task<IReadOnlyList<PipelineStage>> GetStagesAsync(PipelineRun run, CancellationToken cancellationToken)
     {
         using var jobs = await _api
@@ -94,6 +118,55 @@ public sealed class GitLabProvider(HttpClient client, Uri serverUrl) : IGitProvi
         _api.PostAsync($"projects/{Uri.EscapeDataString(run.Project.Id)}/pipelines/{run.Id}/retry", cancellationToken);
 
     public void Dispose() => client.Dispose();
+
+    private async Task<IReadOnlyList<PipelineSchedule>> ListSchedulesAsync(GitProject project, CancellationToken cancellationToken)
+    {
+        var projectUrl = $"projects/{Uri.EscapeDataString(project.Id)}";
+        using var schedules = await _api
+            .GetAsync($"{projectUrl}/pipeline_schedules?per_page={SchedulesPerProject}", cancellationToken)
+            .ConfigureAwait(false);
+        var items = schedules.RootElement.Items().ToList();
+        if (items.Count == 0)
+        {
+            return [];
+        }
+
+        // Only the details of a schedule name its last pipeline, and then without its times. The
+        // scheduled pipelines of the project have those, and one request covers most schedules.
+        using var recent = await _api
+            .GetAsync($"{projectUrl}/pipelines?source=schedule&per_page={PipelinesPerProject}&order_by=updated_at", cancellationToken)
+            .ConfigureAwait(false);
+        var recentRuns = recent.RootElement.Items()
+            .Select(pipeline => ToRun(project, pipeline))
+            .GroupBy(run => run.Id)
+            .ToDictionary(group => group.Key, group => group.First());
+
+        var schedulesPage = new Uri(serverUrl, $"/{project.Name}/-/pipeline_schedules").AbsoluteUri;
+        return await Task.WhenAll(items.Select(async schedule =>
+        {
+            var id = schedule.GetText("id");
+            using var details = await _api.GetAsync($"{projectUrl}/pipeline_schedules/{id}", cancellationToken).ConfigureAwait(false);
+            var lastRunId = details.RootElement.GetObject("last_pipeline").GetText("id");
+
+            PipelineRun? lastRun = null;
+            if (lastRunId.Length > 0 && !recentRuns.TryGetValue(lastRunId, out lastRun))
+            {
+                using var pipeline = await _api.GetAsync($"{projectUrl}/pipelines/{lastRunId}", cancellationToken).ConfigureAwait(false);
+                lastRun = ToRun(project, pipeline.RootElement);
+            }
+
+            var isActive = schedule.GetObject("active").ValueKind != JsonValueKind.False;
+            return new PipelineSchedule(
+                project,
+                id,
+                schedule.GetText("description"),
+                schedule.GetText("ref"),
+                isActive,
+                isActive ? schedule.GetTime("next_run_at") : null,
+                lastRun,
+                schedulesPage);
+        })).ConfigureAwait(false);
+    }
 
     private async Task<IReadOnlyList<ChangeRequest>> ListMergeRequestsAsync(string url, CancellationToken cancellationToken)
     {
