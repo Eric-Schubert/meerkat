@@ -160,6 +160,12 @@ nav .gh{height:36px;padding:0 14px;font-size:14px}
 .w h3{font-size:19px;margin-bottom:8px}
 .w p{margin:0;color:var(--muted);font-size:14.5px}
 .w .tag{position:absolute;top:22px;right:22px;font:11px var(--mono);color:var(--dim)}
+.ext{margin-top:18px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;scroll-margin-top:84px}
+@media (max-width:860px){.ext{grid-template-columns:1fr;padding:24px;gap:24px}}
+.ext h3{font-size:24px;margin:10px 0 10px}
+.ext p{margin:0 0 22px;color:var(--muted);font-size:15px}
+.ext .btn{height:42px;padding:0 18px;font-size:14px}
+.ext .term{min-width:0;overflow-x:auto;white-space:nowrap}
 
 /* hotkeys */
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:52px}
@@ -336,7 +342,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--text
     <div class="rv">
       <div class="eyebrow">widgets</div>
       <h2 style="margin:12px 0 16px">Watches what you’d otherwise check by hand.</h2>
-      <p class="lead">Meerkat is a small shell that hosts widgets. These come built in, more can be added as plugins.</p>
+      <p class="lead">Meerkat is a small shell that hosts widgets. These come built in, more can be added as <a href="#extend">plugins</a>.</p>
     </div>
     <div class="grid">
       <div class="w rv"><span class="tag">WSL</span><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="10" width="4" height="4"/><rect x="8" y="10" width="4" height="4"/><rect x="13" y="10" width="4" height="4"/><rect x="8" y="5" width="4" height="4"/><path d="M2 15c1 4 5 5 9 5 6 0 10-3 11-8" stroke-linecap="round"/></svg></div><h3>Docker</h3><p>Containers in WSL with CPU, RAM and live logs, plus containers on other machines over SSH. No Docker Desktop needed.</p></div>
@@ -345,6 +351,21 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--text
       <div class="w rv"><span class="tag">REST</span><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></div><h3>Services</h3><p>Status pages and your own health endpoints. Tells you whether it’s you or them.</p></div>
       <div class="w rv"><span class="tag">Trivy</span><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg></div><h3>Image scanning</h3><p>Part of the Docker widget: critical vulnerabilities in the images you actually run, only the ones with a fix available.</p></div>
       <div class="w rv"><span class="tag">Markdown</span><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4" stroke-linecap="round"/></svg></div><h3>Notes</h3><p>A scratchpad with tasks and quick notes from anywhere. Plain .md files you can open in your editor.</p></div>
+    </div>
+    <div class="ext rv" id="extend">
+      <div>
+        <div class="eyebrow">extend</div>
+        <h3>Missing something? Build it.</h3>
+        <p>A widget is one class behind a small interface. Build it in a repository of your own against a NuGet package, drop the result into the plugins folder, and Meerkat loads it at its next start. No fork needed.</p>
+        <a class="btn btn-sec" href="https://github.com/dominique-boerner/meerkat/blob/main/docs/building-widgets.md#shipping-a-widget-as-a-plugin">Read the guide</a>
+      </div>
+      <div class="term">
+        <span class="c"># 1. reference the contracts</span><br>
+        <span class="p">&gt;</span> dotnet add package DominiqueBoerner.Meerkat.Abstractions<br>
+        <span class="c"># 2. implement IOverlayWidget and build</span><br>
+        <span class="c"># 3. copy the output to</span><br>
+        %LocalAppData%\Meerkat\plugins\YourWidget
+      </div>
     </div>
   </div>
 </section>
