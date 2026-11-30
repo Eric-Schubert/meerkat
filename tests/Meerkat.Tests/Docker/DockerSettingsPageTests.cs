@@ -135,6 +135,57 @@ public sealed class DockerSettingsPageTests : IDisposable
     }
 
     [Fact]
+    public async Task AMachineWhosePasswordIsMissing_SaysSoInsteadOfAnUnexpectedError()
+    {
+        // Signed in to with a password that was never stored, as after moving the settings file to another computer.
+        var machine = new SshMachine { Name = "build", Address = "build.example.org", User = "deploy", Authentication = SshAuthentication.Password };
+        var registry = new MachineRegistry(new InMemoryWidgetSettingsStore(), new Git.InMemorySecretStore());
+        var page = new DockerSettingsPageViewModel(
+            new DockerWidgetSettings(),
+            [machine],
+            checkDocker: checkedMachine => new SshContainerProvider(new OpenSshClient(), () => registry.GetTarget(checkedMachine)).CheckAsync(CancellationToken.None));
+        page.AddMachineCommand.Execute(machine);
+
+        // Refused before anything is started: without a password there is nothing to connect with.
+        await page.Machines[0].CheckCommand.ExecuteAsync(null);
+
+        Assert.True(page.Machines[0].IsCheckFailed);
+        Assert.Equal("No password is stored for this host. Enter it in the settings.", page.Machines[0].CheckResult);
+    }
+
+    [Fact]
+    public async Task AnAddressThatIsNoHostName_IsNamedAsTheReason()
+    {
+        // Only possible by editing the settings file; the Machines page does not take such an address.
+        var machine = new SshMachine { Name = "build", Address = "build example" };
+        var registry = new MachineRegistry(new InMemoryWidgetSettingsStore(), new Git.InMemorySecretStore());
+        var page = new DockerSettingsPageViewModel(
+            new DockerWidgetSettings(),
+            [machine],
+            checkDocker: checkedMachine => new SshContainerProvider(new OpenSshClient(), () => registry.GetTarget(checkedMachine)).CheckAsync(CancellationToken.None));
+        page.AddMachineCommand.Execute(machine);
+
+        await page.Machines[0].CheckCommand.ExecuteAsync(null);
+
+        Assert.True(page.Machines[0].IsCheckFailed);
+        Assert.Equal("'build example' is not a valid host name.", page.Machines[0].CheckResult);
+    }
+
+    [Fact]
+    public void AMachineWithoutAName_GoesByItsAddressWithoutTheSpacesAroundIt()
+    {
+        // Spaces only get there by editing the settings file; the connection ignores them, and so does the name.
+        var unnamed = new SshMachine { Name = "  ", Address = " build.example.org " };
+        var named = new SshMachine { Name = " Build server ", Address = "build.example.org" };
+        var page = new DockerSettingsPageViewModel(new DockerWidgetSettings(), [unnamed, named]);
+        page.AddMachineCommand.Execute(unnamed);
+
+        Assert.Equal(("build.example.org", "Build server"), (unnamed.DisplayName, named.DisplayName));
+        Assert.Equal(("build.example.org", "build.example.org"), (page.Machines[0].Name, page.Machines[0].Destination));
+        Assert.Equal("build.example.org", DockerHost.From(unnamed, new DockerMachineUse { MachineId = unnamed.Id }, 20).DisplayName);
+    }
+
+    [Fact]
     public void TheListOfIgnoredVulnerabilities_FoldsAndCountsWhatIsInIt()
     {
         var settings = new DockerWidgetSettings();

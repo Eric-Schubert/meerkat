@@ -145,7 +145,7 @@ public sealed class DockerModelsTests
 
         // A stored password must not travel with a connection that signs in with a key.
         Assert.Equal(new SshTarget("build.example.org", null, 2222, SshAuthentication.KeyFile, @"C:\keys\build", null), withKey);
-        Assert.Equal(($"machine/{machine.Id}", 20d, true, true), (host.SecretKey, host.IntervalSeconds, host.AllowActions, host.ScanImages));
+        Assert.Equal(("build.example.org", $"machine/{machine.Id}", 20d, true, true), (host.DisplayName, host.SecretKey, host.IntervalSeconds, host.AllowActions, host.ScanImages));
 
         host.Authentication = SshAuthentication.Password;
         Assert.Equal("secret", host.ToTarget("secret").Password);

@@ -29,7 +29,7 @@ public sealed class SshMachine
     public string SecretKey => $"machine/{Id}";
 
     [JsonIgnore]
-    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Address : Name;
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Address.Trim() : Name.Trim();
 
     /// <summary>The connection as one would type it for ssh: "user@host:port", with only the parts that are set.</summary>
     [JsonIgnore]
