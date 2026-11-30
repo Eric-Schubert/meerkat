@@ -141,6 +141,46 @@ public sealed class StatusBarDismissTests
         Assert.Equal([FailedRunKey], _statusBar.HiddenAlerts.Keys);
     }
 
+    [Fact]
+    public void PuttingAwayAllCards_AlsoTakesThoseThatFoundNoRoomBelowTheBar()
+    {
+        // Nothing was reported yet, so there is nothing to put away.
+        Assert.Equal(0, _statusBar.DismissAllAlerts());
+        Assert.Equal(0, _changes);
+
+        var many = Enumerable.Range(1, 8).Select(number => FailedRun with { Title = $"Run {number} failed" }).ToArray();
+        Update(Git(many), Docker(Vulnerabilities));
+        var shown = _statusBar.Alerts.Count;
+        Assert.True(shown < 9);
+
+        var dismissed = _statusBar.DismissAllAlerts();
+
+        // Counted by what was waiting, not by what was visible: otherwise the hidden ones would move up at once.
+        Assert.Equal(9, dismissed);
+        Assert.Empty(_statusBar.Alerts);
+        Assert.Null(_statusBar.MoreHintsCount);
+        Assert.Equal(9, _statusBar.HiddenAlerts.Count);
+        Assert.Equal(1, _changes);
+        Assert.All(_statusBar.Chips.Where(chip => chip.Severity != WidgetSeverity.Ok), chip => Assert.True(chip.IsAcknowledged));
+
+        // Asked again, there is nothing left, and nobody is told of a change that was none.
+        Assert.Equal(0, _statusBar.DismissAllAlerts());
+        Assert.Equal(1, _changes);
+    }
+
+    [Fact]
+    public void PuttingAwayAllCards_LeavesAloneWhatWasNeverACard()
+    {
+        // A plain warning only colours its chip; there is no card to put away for it.
+        var hint = new WidgetAlert(WidgetSeverity.Warning, "Disk 82 % full", "build-01", Now);
+        Update(Git(hint));
+        Assert.Empty(_statusBar.Alerts);
+
+        Assert.Equal(0, _statusBar.DismissAllAlerts());
+        Assert.Empty(_statusBar.HiddenAlerts);
+        Assert.False(_statusBar.Chips.Single().IsAcknowledged);
+    }
+
     private void Update(params WidgetReport[] reports) => _statusBar.Update(reports, Now, "Ctrl+Alt+M", notice: null);
 
     private static WidgetReport Git(params WidgetAlert[] alerts) =>

@@ -409,6 +409,84 @@ public class GitWidgetViewModelTests
         store.Delete(key);
     }
 
+    [Fact]
+    public async Task APipelineTheProviderRefusesToRunAgain_IsReportedWithTheReason()
+    {
+        var now = DateTimeOffset.Now;
+        GitLab.Runs.Add(new PipelineRun(Core, "21", "21", "main", null, PipelineStatus.Failed, now.AddMinutes(-2), now.AddMinutes(-3), "https://git.example.com/p/21"));
+        GitLab.RetryFailure = new GitProviderException(GitFailureKind.Other, "403 Forbidden: the token may not run pipelines.");
+        var viewModel = await LoadAsync();
+
+        var result = await viewModel.Actions.Single(action => action.Id == "retry-failed-pipeline").Run(null, CancellationToken.None);
+
+        Assert.Equal(WidgetActionResult.Failure("#21 could not be run again", "403 Forbidden: the token may not run pipelines."), result);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task APipelineThatIsGoneByTheTimeItIsChosen_IsNotActedOn()
+    {
+        var now = DateTimeOffset.Now;
+        GitLab.Runs.Add(new PipelineRun(Core, "21", "21", "main", null, PipelineStatus.Failed, now.AddMinutes(-9), now.AddMinutes(-10), "https://git.example.com/p/21"));
+        GitLab.Runs.Add(new PipelineRun(Core, "22", "22", "feature/import", null, PipelineStatus.Failed, now.AddMinutes(-2), now.AddMinutes(-3), "https://git.example.com/p/22"));
+        var viewModel = await LoadAsync();
+        var stale = new WidgetActionTarget("1/99", "hotfix", "#99", WidgetSeverity.Error);
+
+        var retried = await viewModel.Actions.Single(action => action.Id == "retry-failed-pipeline").Run(stale, CancellationToken.None);
+        var opened = await viewModel.Actions.Single(action => action.Id == "open-failed-log").Run(stale, CancellationToken.None);
+
+        Assert.Equal(WidgetActionResult.Failure("hotfix is no longer there"), retried);
+        Assert.Equal(WidgetActionResult.Failure("hotfix is no longer there"), opened);
+        Assert.Empty(GitLab.Retried);
+        Assert.Empty(_overlayCommands.OpenedUrls);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task ASingleReviewRequest_IsOpenedWhereItIsReviewed()
+    {
+        GitLab.ReviewRequests.Add(new ChangeRequest("shop/shop-core", "!12", "Validate order numbers", "Robin", DateTimeOffset.Now.AddMinutes(-35), "https://git.example.com/mr/12"));
+        var viewModel = await LoadAsync();
+        var action = viewModel.Actions.Single(found => found.Id == "open-reviews");
+
+        var result = await action.Run(null, CancellationToken.None);
+
+        Assert.Equal("1 open", action.Hint);
+        Assert.Same(WidgetActionResult.Done, result);
+        Assert.Equal("https://git.example.com/mr/12", Assert.Single(_overlayCommands.OpenedUrls).ToString());
+        Assert.Empty(_overlayCommands.ShownWidgets);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task SeveralReviewRequests_AreListedOnThePageForChoosing()
+    {
+        var now = DateTimeOffset.Now;
+        GitLab.ReviewRequests.Add(new ChangeRequest("shop/shop-core", "!12", "Validate order numbers", "Robin", now.AddMinutes(-35), "https://git.example.com/mr/12"));
+        GitLab.ReviewRequests.Add(new ChangeRequest("shop/shop-core", "!13", "Second", "Kim", now, "https://git.example.com/mr/13"));
+        var viewModel = await LoadAsync();
+        var action = viewModel.Actions.Single(found => found.Id == "open-reviews");
+
+        var result = await action.Run(null, CancellationToken.None);
+
+        // Opening both at once would be a guess; the panel shows them and the user picks.
+        Assert.Equal("2 open", action.Hint);
+        Assert.Same(WidgetActionResult.Done, result);
+        Assert.Empty(_overlayCommands.OpenedUrls);
+        Assert.Equal([GitWidget.WidgetId], _overlayCommands.ShownWidgets);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task WithNothingFailedAndNothingToReview_NoSuchActionIsOffered()
+    {
+        GitLab.Runs.Add(Run("31", "main", PipelineStatus.Success, DateTimeOffset.Now));
+        var viewModel = await LoadAsync();
+
+        Assert.DoesNotContain(viewModel.Actions, action => action.Id is "retry-failed-pipeline" or "open-failed-log" or "open-reviews");
+        await viewModel.StopAsync();
+    }
+
     // Left running: a widget that was stopped has let go of its provider and offers nothing that needs it.
     private async Task<GitWidgetViewModel> LoadAsync()
     {
