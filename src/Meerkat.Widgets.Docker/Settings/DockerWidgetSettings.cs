@@ -142,7 +142,7 @@ public sealed class DockerHost
     public string SecretKey => $"machine/{Id}";
 
     [JsonIgnore]
-    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Address : Name;
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Address.Trim() : Name.Trim();
 
     public static DockerHost From(SshMachine machine, DockerMachineUse use, double defaultIntervalSeconds) => new()
     {

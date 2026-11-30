@@ -23,6 +23,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - Docker, Server: as long as no machine was entered, the settings said to add one with
   "+ Machine", which is switched off then. They now say that a machine is entered on the *Machines*
   page first, and a link opens that page.
+- Docker: "Connect and check" in the settings only said that an unexpected error occurred when a
+  machine could not even be connected to, as with a password that is not stored. It now says why.
+- A machine without a name whose address has spaces around it in the settings file was shown with
+  those spaces.
 
 ## [1.15.0] - 2026-11-30
 

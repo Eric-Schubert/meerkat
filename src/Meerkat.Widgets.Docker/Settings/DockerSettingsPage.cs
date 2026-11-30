@@ -213,9 +213,12 @@ public sealed partial class DockerMachineOptionViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is ContainerProviderException or ArgumentException or InvalidOperationException)
         {
-            var failure = ViewModels.ContainerFailureViewModel.From(exception, Name);
             IsCheckFailed = true;
-            CheckResult = $"{failure.Title}. {failure.Message}";
+
+            // What Docker or SSH answered has a card that says it in the user's terms. Anything else never
+            // got that far, such as a password that is missing, and its own words are all there is to say.
+            var failure = exception is ContainerProviderException ? ViewModels.ContainerFailureViewModel.From(exception, Name) : null;
+            CheckResult = failure is null ? exception.Message : $"{failure.Title}. {failure.Message}";
         }
     }
 }
