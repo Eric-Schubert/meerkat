@@ -9,12 +9,17 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-11-30
+
 ### Changed
 
 - Plugins: the packages a plugin is built against are published on nuget.org, so a project needs no
   more than a package reference. They are named `DominiqueBoerner.Meerkat.Abstractions` and
   `DominiqueBoerner.Meerkat.Ssh` now; the assemblies and namespaces keep their names, so plugins
   built before load as they did.
+- Plugins: the contracts for widgets are at version 1.3. `WidgetAction.FindTargets` came with
+  Meerkat 1.13 while they stayed at 1.2, so a plugin that used it was not refused by a Meerkat that
+  lacks it. A plugin built against 1.3 needs this version of Meerkat.
 
 ## [1.14.0] - 2026-11-30
 
