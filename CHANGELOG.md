@@ -9,6 +9,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-11-30
+
 ### Added
 
 - Plugins: `IOverlayCommands.OpenMachines` opens the settings on the *Machines* page, for a widget
