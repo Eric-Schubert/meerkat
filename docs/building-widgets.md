@@ -184,7 +184,7 @@ for widgets that reach other machines. The assemblies in them are named `Meerkat
   </PropertyGroup>
   <ItemGroup>
     <!-- Meerkat brings the contracts itself, so they are built against but not copied. -->
-    <PackageReference Include="DominiqueBoerner.Meerkat.Abstractions" Version="1.2.0" ExcludeAssets="runtime" />
+    <PackageReference Include="DominiqueBoerner.Meerkat.Abstractions" Version="1.3.0" ExcludeAssets="runtime" />
   </ItemGroup>
 </Project>
 ```
