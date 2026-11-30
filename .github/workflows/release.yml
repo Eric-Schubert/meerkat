@@ -4,6 +4,12 @@ name: Release
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  # Publishes the contracts of a release that exists already on nuget.org, for when that step failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release whose packages go to nuget.org, such as v1.2.0
+        required: true
 
 permissions:
   contents: write
@@ -14,6 +20,7 @@ permissions:
 jobs:
   release:
     name: Publish release
+    if: github.event_name == 'push'
     runs-on: windows-latest
     env:
       TAG: ${{ github.ref_name }}
@@ -97,22 +104,43 @@ jobs:
           ./wingetcreate.exe update DominiqueBoerner.Meerkat --version $env:VERSION --urls $url --submit --token $env:WINGET_TOKEN
           if ($LASTEXITCODE -ne 0) { throw 'Submitting to winget failed.' }
 
-      # Brings the contracts to nuget.org, so that a plugin needs no more than a package reference.
-      # nuget.org trusts this workflow of this repository and hands out a key that lasts for one
-      # run; there is no secret to keep. It comes last, as what is published there cannot be taken back.
+  # Brings the contracts to nuget.org, so that a plugin needs no more than a package reference.
+  # nuget.org trusts this workflow of this repository and hands out a key that lasts for one run;
+  # there is no secret to keep. It takes the packages from the release, so what is published there
+  # is what was attested, and it comes last, as it cannot be taken back.
+  nuget:
+    name: Publish contracts to nuget.org
+    needs: release
+    # Also when the release was left out because this run was started by hand; never for a version with a suffix.
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') && !contains(inputs.tag || github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download the packages of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.nupkg' --dir packages
+
       - name: Log in to nuget.org
-        if: "!contains(env.VERSION, '-')"
-        id: nuget
+        id: login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: DominiqueBoerner
 
-      - name: Publish the contracts to nuget.org
-        if: "!contains(env.VERSION, '-')"
-        shell: pwsh
+      - name: Push the packages
         env:
-          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
+          # One by one: a pattern is not understood the same on every system.
           # The contracts keep their version until they change, so most releases find them published already.
-          dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY --skip-duplicate
-          if ($LASTEXITCODE -ne 0) { throw 'Publishing to nuget.org failed.' }
+          for package in packages/*.nupkg; do
+            dotnet nuget push "$package" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+          done
