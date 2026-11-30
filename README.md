@@ -499,8 +499,9 @@ on the layout or taking screenshots.
 ## Writing widgets
 
 Widgets implement a small interface. A widget of your own does not have to become part of Meerkat:
-build it as a plugin against the `Meerkat.Abstractions` package that comes with every release, copy
-the result into `%LocalAppData%\Meerkat\plugins\<name>`, and Meerkat loads it at its next start. The
+build it as a plugin against the package
+[`DominiqueBoerner.Meerkat.Abstractions`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Abstractions)
+from nuget.org, copy the result into `%LocalAppData%\Meerkat\plugins\<name>`, and Meerkat loads it at its next start. The
 *General* page of the settings lists the plugins it found and opens that folder.
 
 Plugins run with all your rights, like any program you start. Only install those you trust.
@@ -532,10 +533,15 @@ by hand: `wingetcreate new <address of the setup>`.
 Before tagging, move the entries under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) to a section for
 the new version. That section becomes the release text and is what the in-app updater shows.
 
-The packages `Meerkat.Abstractions` and `Meerkat.Ssh` carry the `ContractVersion` from
-`Directory.Build.props` instead of the version of the release. Raise its minor number when the
-contracts gained something and its major number when something a plugin may use was removed or
-changed; Meerkat then refuses plugins built against the old major version.
+The packages `DominiqueBoerner.Meerkat.Abstractions` and `DominiqueBoerner.Meerkat.Ssh` carry the
+`ContractVersion` from `Directory.Build.props` instead of the version of the release. Raise its
+minor number when the contracts gained something and its major number when something a plugin may
+use was removed or changed; Meerkat then refuses plugins built against the old major version.
+
+A release without a version suffix also publishes the two packages on nuget.org. No secret is
+needed for that: a trusted publishing policy of the nuget.org account names this repository and
+`release.yml`. A version that is there already is left as it is, and cannot be replaced; a change of
+the contracts only reaches those who build plugins when `ContractVersion` was raised with it.
 
 Tags with a suffix, such as `v1.0.0-beta.1`, are published as pre-releases. To produce the same
 archives locally, run `./build/Publish-Release.ps1 -Version 1.0.0`.

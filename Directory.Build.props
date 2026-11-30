@@ -12,7 +12,9 @@
     <Version>1.14.0</Version>
     <Product>Meerkat</Product>
     <Description>An unobtrusive desktop overlay for developers, built from widgets.</Description>
+    <Authors>Dominique Börner</Authors>
     <Copyright>Copyright (c) Meerkat contributors</Copyright>
+    <PackageProjectUrl>https://github.com/dominique-boerner/meerkat</PackageProjectUrl>
     <NeutralLanguage>en</NeutralLanguage>
     <RepositoryUrl>https://github.com/dominique-boerner/meerkat</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
