@@ -9,6 +9,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-11-30
+
 ### Added
 
 - Git: a *Schedules* tab lists the pipeline schedules of your GitLab projects with the result of
