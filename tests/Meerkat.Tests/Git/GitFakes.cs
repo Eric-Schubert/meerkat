@@ -107,9 +107,17 @@ internal sealed class FakeGitProvider(GitProviderKind kind) : IGitProvider
     public Task<IReadOnlyList<ChangeRequest>> ListMyChangeRequestsAsync(CancellationToken cancellationToken) =>
         Result<IReadOnlyList<ChangeRequest>>([.. MyChangeRequests]);
 
+    /// <summary>Thrown when a run is asked to run again, as where the provider refuses.</summary>
+    public Exception? RetryFailure { get; set; }
+
     public Task RetryAsync(PipelineRun run, CancellationToken cancellationToken)
     {
         Retried.Add(run.Id);
+        if (RetryFailure is not null)
+        {
+            return Task.FromException(RetryFailure);
+        }
+
         return Task.CompletedTask;
     }
 

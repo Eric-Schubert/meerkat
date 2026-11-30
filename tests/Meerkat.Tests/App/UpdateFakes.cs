@@ -109,6 +109,9 @@ internal sealed class UpdateTestContext : IDisposable
         ViewModel = new UpdateViewModel(Service, Settings);
     }
 
+    /// <summary>Where downloads are kept, one folder per version.</summary>
+    public string StagingDirectory => Path.Combine(_directory, "updates");
+
     public FakeReleaseFeed Feed { get; } = new();
 
     public FakeUpdateInstaller Installer { get; } = new();

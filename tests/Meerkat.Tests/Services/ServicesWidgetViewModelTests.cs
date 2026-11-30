@@ -204,6 +204,101 @@ public class ServicesWidgetViewModelTests
     }
 
     [Fact]
+    public void SettingsPage_SaysForEachKindWhatWillBeAsked()
+    {
+        var page = new ServicesSettingsPageViewModel(new ServicesWidgetSettings(), _checker);
+        page.AddEndpointCommand.Execute(null);
+        Assert.Equal("Add service", page.FormTitle);
+        Assert.Equal("Base address of the status page", page.UrlLabel);
+
+        // Before an address is entered there is nothing to quote.
+        Assert.StartsWith("Requests the address.", page.RequestHint);
+
+        page.Url = "https://intranet.example.com/health";
+        page.IsHttpStatus = true;
+        Assert.Equal("Address", page.UrlLabel);
+        Assert.StartsWith("Requests https://intranet.example.com/health. A success status code (2xx) means the service is fine", page.RequestHint);
+
+        // Radio buttons report being switched off as well; that alone chooses nothing.
+        page.IsHttpStatus = false;
+        Assert.True(page.IsHttpStatus);
+
+        page.IsCustomJson = true;
+        Assert.Equal("Requests https://intranet.example.com/health and reads the state from the value at the path below.", page.RequestHint);
+        page.IsStatusPage = true;
+        Assert.True(page.IsStatusPage);
+        Assert.Contains("/api/v2/summary.json", page.RequestHint);
+    }
+
+    [Fact]
+    public async Task SettingsPage_ATestThatGetsNoAnswerSaysWhy()
+    {
+        var page = new ServicesSettingsPageViewModel(new ServicesWidgetSettings(), _checker);
+        page.AddEndpointCommand.Execute(null);
+
+        // Nothing is asked before the form holds something that can be asked.
+        await page.TestCommand.ExecuteAsync(null);
+        Assert.Equal("Enter a name.", page.FormError);
+
+        page.Name = "npm";
+        page.Url = "https://status.npmjs.org";
+        _checker.Failures["npm"] = "The status page did not answer.";
+        await page.TestCommand.ExecuteAsync(null);
+
+        Assert.Equal("The status page did not answer.", page.FormError);
+        Assert.False(page.HasTestResult);
+        Assert.False(page.IsTesting);
+
+        // Choosing another kind throws away what an earlier test found: it was about another request.
+        _checker.Failures.Clear();
+        await page.TestCommand.ExecuteAsync(null);
+        Assert.True(page.HasTestResult);
+        Assert.Equal("Result: green · “All Systems Operational”", page.TestResultText);
+        page.IsHttpStatus = true;
+        Assert.False(page.HasTestResult);
+    }
+
+    [Fact]
+    public void SettingsPage_KeepsTheListInOrderAndClosesTheFormOfWhatWasRemoved()
+    {
+        var settings = new ServicesWidgetSettings
+        {
+            Endpoints =
+            [
+                new ServiceEndpoint { Name = "GitHub", Url = "https://www.githubstatus.com", IntervalSeconds = 120 },
+                new ServiceEndpoint { Name = "npm", Url = "https://status.npmjs.org", IntervalSeconds = 7200 },
+            ],
+        };
+        var page = new ServicesSettingsPageViewModel(settings, _checker);
+
+        // An interval from the settings file that is not on offer shows as the next longer one, or the longest.
+        page.EditEndpointCommand.Execute(page.Endpoints[0]);
+        Assert.Equal(("Edit GitHub", 300), (page.FormTitle, page.SelectedInterval.Seconds));
+        page.EditEndpointCommand.Execute(page.Endpoints[1]);
+        Assert.Equal(3600, page.SelectedInterval.Seconds);
+
+        // Edited, a service stays where it was in the list.
+        page.EditEndpointCommand.Execute(page.Endpoints[0]);
+        page.Name = "GitHub status";
+        page.SaveCommand.Execute(null);
+        Assert.Equal(["GitHub status", "npm"], page.Endpoints.Select(endpoint => endpoint.Name));
+
+        page.EditEndpointCommand.Execute(page.Endpoints[1]);
+        page.CancelFormCommand.Execute(null);
+        Assert.False(page.IsFormOpen);
+        Assert.Equal("npm", page.Endpoints[1].Name);
+
+        // The form of a service that is removed has nothing left to edit; that of another one stays open.
+        page.EditEndpointCommand.Execute(page.Endpoints[0]);
+        page.RemoveEndpointCommand.Execute(page.Endpoints[1]);
+        Assert.True(page.IsFormOpen);
+        page.RemoveEndpointCommand.Execute(page.Endpoints[0]);
+        Assert.False(page.IsFormOpen);
+        Assert.Empty(page.ToSettings().Endpoints);
+        Assert.Contains("npm", page.Presets.Select(preset => preset.Name));
+    }
+
+    [Fact]
     public void SettingsPage_EditsCustomJsonEndpointsInPlace()
     {
         var settings = new ServicesWidgetSettings

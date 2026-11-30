@@ -125,12 +125,27 @@ internal sealed class FakeContainerProvider : IContainerProvider
     public Task<IReadOnlyList<ContainerStats>> GetStatsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ContainerStats>>([.. Stats]);
 
+    /// <summary>What the logs of any container hold; handed out one by one, then the stream ends.</summary>
+    public List<LogLine> LogLines { get; } = [];
+
+    /// <summary>Thrown once the lines are handed out, as when the connection to Docker breaks.</summary>
+    public Exception? LogFailure { get; set; }
+
     public async IAsyncEnumerable<LogLine> StreamLogsAsync(
         string containerId,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await Task.Yield();
-        yield break;
+        foreach (var line in LogLines.ToList())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return line;
+        }
+
+        if (LogFailure is not null)
+        {
+            throw LogFailure;
+        }
     }
 
     public Task StartAsync(string containerId, CancellationToken cancellationToken) => Record("start", containerId);

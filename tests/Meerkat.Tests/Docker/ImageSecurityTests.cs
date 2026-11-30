@@ -687,6 +687,34 @@ public sealed class ImageSecurityTests
         await page.StopAsync();
     }
 
+    [Fact]
+    public async Task Scanning_now_is_offered_in_the_action_search_where_images_are_scanned()
+    {
+        var (security, source) = CreateSecurity(start: false);
+        var page = new DockerWidgetViewModel(new FakeContainerProvider(), _overlayState, _overlayCommands, _settings, _time, security: security);
+        page.Start();
+        var action = page.Actions.Single(found => found.Id == "scan-images");
+
+        // A scan takes minutes: it is started and followed on the page, the search does not wait for it.
+        Assert.Null(action.Targets);
+        Assert.Equal(WidgetActionResult.Success("The images are being scanned"), await action.Run(null, CancellationToken.None));
+        Assert.NotEmpty(_scanner.Scanned);
+        Assert.Same(source, Assert.Single(security.Sources));
+        await page.StopAsync();
+    }
+
+    [Fact]
+    public async Task Without_a_system_that_is_scanned_no_scan_is_offered()
+    {
+        var unscanned = CreateSource(isScanned: false);
+        var security = new SecurityViewModel(_settings, (_, _) => unscanned, _overlayCommands, _time);
+        var page = new DockerWidgetViewModel(new FakeContainerProvider(), _overlayState, _overlayCommands, _settings, _time, security: security);
+        page.Start();
+
+        Assert.DoesNotContain(page.Actions, action => action.Id == "scan-images");
+        await page.StopAsync();
+    }
+
     // ---- Settings ----
 
     [Fact]

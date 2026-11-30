@@ -87,6 +87,61 @@ public class LogPanelViewModelTests
         Assert.Equal(new LogLine(Now, "Error response from daemon: No such container", true), line);
     }
 
+    [Fact]
+    public async Task TheLogs_AreShownAsTheyComeAndTheirEndIsSaid()
+    {
+        var provider = new FakeContainerProvider();
+        provider.LogLines.AddRange([Line("starting"), Line("ready")]);
+        var panel = new LogPanelViewModel(provider, "abc", "web", MaxLines, "wsl docker logs -f --tail 200 web", () => { });
+
+        panel.Start();
+        panel.Start();
+        await WaitUntilAsync(() => panel.Lines.Count == 3 && !panel.IsLive);
+
+        // A container that stopped ends its logs; without a word the panel would look as if it hung.
+        Assert.Equal(["starting", "ready", "Log stream ended"], panel.Lines.Select(line => line.Text));
+        Assert.False(panel.Lines[^1].IsError);
+        Assert.StartsWith("3 of max. 100", panel.LineCountText);
+        Assert.Equal(("web", "wsl docker logs -f --tail 200 web"), (panel.ContainerName, panel.CommandText));
+    }
+
+    [Fact]
+    public async Task LogsThatBreakOff_SayWhy()
+    {
+        var provider = new FakeContainerProvider { LogFailure = new InvalidOperationException("The connection was lost.") };
+        provider.LogLines.Add(Line("starting"));
+        var panel = new LogPanelViewModel(provider, "abc", "web", MaxLines, "ssh build docker logs -f web", () => { });
+
+        panel.Start();
+        await WaitUntilAsync(() => !panel.IsLive && panel.Lines.Any(line => line.IsError));
+
+        // What was read before stays; the reason follows it as an error line.
+        Assert.Equal("starting", panel.Lines[0].Text);
+        Assert.Equal(("Log stream failed: The connection was lost.", true), (panel.Lines[^1].Text, panel.Lines[^1].IsError));
+    }
+
+    [Fact]
+    public void Closing_IsLeftToWhoeverOpenedThePanel()
+    {
+        var closed = 0;
+        var panel = new LogPanelViewModel(new FakeContainerProvider(), "abc", "web", MaxLines, "wsl docker logs -f web", () => closed++);
+
+        panel.CloseCommand.Execute(null);
+
+        Assert.Equal(1, closed);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.True(condition());
+    }
+
     private static LogPanelViewModel CreatePanel() =>
         new(new FakeContainerProvider(), "abc", "web", MaxLines, "wsl docker logs -f --tail 200 web", () => { });
 
