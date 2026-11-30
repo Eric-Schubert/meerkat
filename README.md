@@ -538,7 +538,9 @@ The packages `DominiqueBoerner.Meerkat.Abstractions` and `DominiqueBoerner.Meerk
 minor number when the contracts gained something and its major number when something a plugin may
 use was removed or changed; Meerkat then refuses plugins built against the old major version.
 
-A release without a version suffix also publishes the two packages on nuget.org. No secret is
+A release without a version suffix also publishes the two packages on nuget.org. Should that part
+fail, start the workflow *Release* by hand with the tag of the release; it then only brings the
+packages of that release there. No secret is
 needed for that: a trusted publishing policy of the nuget.org account names this repository and
 `release.yml`. A version that is there already is left as it is, and cannot be replaced; a change of
 the contracts only reaches those who build plugins when `ContractVersion` was raised with it.
