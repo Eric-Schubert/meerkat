@@ -263,6 +263,92 @@ public class ServicesWidgetViewModelTests
         Assert.Equal(WidgetActionResult.Failure("1 service is disturbed", "Docker Hub"), await check.Run(null, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task CheckingAllServicesOnRequest_CountsThemInWords()
+    {
+        var one = await StartAsync("GitHub");
+        var single = await one.Actions.Single(action => action.Id == "check-services").Run(null, CancellationToken.None);
+        await one.StopAsync();
+        Assert.Equal(WidgetActionResult.Success("The service is fine"), single);
+
+        var three = await StartAsync("GitHub", "Docker Hub", "npm");
+        _checker.States["Docker Hub"] = new ServiceState(WidgetSeverity.Warning, "Partial System Outage");
+        _checker.States["npm"] = new ServiceState(WidgetSeverity.Error, "Major Outage");
+        var result = await three.Actions.Single(action => action.Id == "check-services").Run(null, CancellationToken.None);
+        await three.StopAsync();
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("2 services are disturbed", result.Message);
+        Assert.Equal(["Docker Hub", "npm"], result.Detail!.Split(", ").Order());
+    }
+
+    [Fact]
+    public async Task AServiceThatCannotBeAsked_IsNotCountedAsDisturbed()
+    {
+        var viewModel = await StartAsync("GitHub", "npm");
+        _checker.Failures["npm"] = "The status page did not answer.";
+
+        var result = await viewModel.Actions.Single(action => action.Id == "check-services").Run(null, CancellationToken.None);
+
+        // An endpoint that cannot be asked says nothing about its service; the state last learned stays.
+        Assert.Equal(WidgetActionResult.Success("All 2 services are fine"), result);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task TheStatusPageOfAService_IsOpenedInTheBrowser()
+    {
+        _settingsStore.Save("services", new ServicesWidgetSettings
+        {
+            Endpoints =
+            [
+                new ServiceEndpoint { Name = "GitHub", Url = "https://github.example.com/api/v2/summary.json", Kind = ServiceKind.StatusPage },
+                new ServiceEndpoint { Name = "Intranet", Url = "https://intranet.example.com/health", Kind = ServiceKind.HttpStatus },
+            ],
+        });
+        var viewModel = CreateViewModel();
+        viewModel.Start();
+        var action = viewModel.Actions.Single(found => found.Id == ServicesWidgetViewModel.StatusPageActionId);
+
+        // Before the first answer nothing is known, so no colour claims a state.
+        var targets = Assert.Single(action.Targets!()).Targets;
+        Assert.All(targets, target => Assert.Null(target.Severity));
+        _checker.States["Intranet"] = new ServiceState(WidgetSeverity.Error, "Down");
+        await CheckAllAsync(viewModel);
+        targets = Assert.Single(action.Targets()).Targets;
+        Assert.Equal(WidgetSeverity.Error, targets.Single(target => target.Title == "Intranet").Severity);
+        Assert.Equal(WidgetSeverity.Ok, targets.Single(target => target.Title == "GitHub").Severity);
+
+        // A status page is opened at its front page, not at the address the figures are read from.
+        Assert.Same(WidgetActionResult.Done, await action.Run(targets.Single(target => target.Title == "GitHub"), CancellationToken.None));
+        Assert.Same(WidgetActionResult.Done, await action.Run(targets.Single(target => target.Title == "Intranet"), CancellationToken.None));
+        Assert.Equal(
+            ["https://github.example.com/", "https://intranet.example.com/health"],
+            _overlayCommands.OpenedUrls.Select(url => url.AbsoluteUri));
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public async Task AServiceThatIsNoLongerWatched_OpensNothing()
+    {
+        var viewModel = await StartAsync("GitHub");
+        var action = viewModel.Actions.Single(found => found.Id == ServicesWidgetViewModel.StatusPageActionId);
+
+        var gone = await action.Run(new WidgetActionTarget("removed", "npm"), CancellationToken.None);
+        var withoutTarget = await action.Run(null, CancellationToken.None);
+
+        Assert.Equal(WidgetActionResult.Failure("npm is no longer watched"), gone);
+        Assert.Equal(WidgetActionResult.Failure("The service is no longer watched"), withoutTarget);
+        Assert.Empty(_overlayCommands.OpenedUrls);
+        await viewModel.StopAsync();
+    }
+
+    [Fact]
+    public void WithoutServices_NoActionIsOffered()
+    {
+        Assert.Empty(CreateViewModel().Actions);
+    }
+
     private static async Task CheckAllAsync(ServicesWidgetViewModel viewModel)
     {
         foreach (var service in viewModel.Services.ToList())

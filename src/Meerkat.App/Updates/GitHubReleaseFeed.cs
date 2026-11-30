@@ -4,12 +4,13 @@ using System.Net.Http.Headers;
 
 namespace Meerkat.App.Updates;
 
-public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
+/// <param name="handler">Answers the requests in place of the network; left out everywhere but in tests.</param>
+public sealed class GitHubReleaseFeed(HttpMessageHandler? handler = null) : IReleaseFeed, IDisposable
 {
     private const string ReleasesUrl = "https://api.github.com/repos/" + GitHubReleaseParser.Repository + "/releases?per_page=30";
     private const int BufferSize = 81920;
 
-    private readonly HttpClient _client = CreateClient();
+    private readonly HttpClient _client = CreateClient(handler);
 
     public async Task<ReleaseInfo?> GetLatestAsync(bool includePrerelease, bool selfContained, CancellationToken cancellationToken)
     {
@@ -52,9 +53,9 @@ public sealed class GitHubReleaseFeed : IReleaseFeed, IDisposable
 
     public void Dispose() => _client.Dispose();
 
-    private static HttpClient CreateClient()
+    private static HttpClient CreateClient(HttpMessageHandler? handler)
     {
-        var client = new HttpClient();
+        var client = handler is null ? new HttpClient() : new HttpClient(handler);
 
         // The GitHub API rejects requests without a user agent.
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Meerkat-Updater", "1.0"));

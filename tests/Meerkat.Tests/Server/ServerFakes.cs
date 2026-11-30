@@ -84,7 +84,17 @@ internal sealed class FakeServerProbe : IServerProbe
         return Next(host);
     }
 
-    public void OpenTerminal(ServerHost host) => Calls.Add($"terminal {host.Address}");
+    /// <summary>Thrown when a terminal is asked for, as where no terminal program can be started.</summary>
+    public Exception? TerminalFailure { get; set; }
+
+    public void OpenTerminal(ServerHost host)
+    {
+        Calls.Add($"terminal {host.Address}");
+        if (TerminalFailure is not null)
+        {
+            throw TerminalFailure;
+        }
+    }
 
     public static HostSnapshot Snapshot(
         double diskUsedPercent = 42,

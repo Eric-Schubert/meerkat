@@ -66,6 +66,10 @@ internal sealed class FakeOverlayCommands : IOverlayCommands
     public void OpenMachines() => OpenMachinesCalls++;
 
     public void OpenUrl(Uri url) => OpenedUrls.Add(url);
+
+    public List<string> ShownWidgets { get; } = [];
+
+    public void ShowWidget(string widgetId) => ShownWidgets.Add(widgetId);
 }
 
 internal sealed class InMemoryWidgetSettingsStore : IWidgetSettingsStore
