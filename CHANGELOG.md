@@ -17,6 +17,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Fixed
 
+- Switching "Hide Meerkat from screen sharing and recordings" on and off again left empty white
+  windows named "Hidden Window" on the screen that could not be closed. Meerkat no longer touches
+  windows that are not shown.
 - Docker, Server: as long as no machine was entered, the settings said to add one with
   "+ Machine", which is switched off then. They now say that a machine is entered on the *Machines*
   page first, and a link opens that page.

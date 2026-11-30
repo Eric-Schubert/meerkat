@@ -62,7 +62,6 @@ internal static class NativeMethods
     public const uint WdaNone = 0x0;
     public const uint WdaExcludeFromCapture = 0x11;
 
-    public const uint EventObjectCreate = 0x8000;
     public const uint EventObjectShow = 0x8002;
     public const uint WinEventOutOfContext = 0;
     public const int ObjIdWindow = 0;
@@ -88,6 +87,14 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetWindowDisplayAffinity(IntPtr hWnd, out uint affinity);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct NativePoint
