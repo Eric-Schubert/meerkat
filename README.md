@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://github.com/dominique-boerner/meerkat/releases/latest"><img src="https://img.shields.io/github/v/release/dominique-boerner/meerkat?label=release" alt="Latest release"></a>
   <a href="https://github.com/dominique-boerner/meerkat/actions/workflows/ci.yml"><img src="https://github.com/dominique-boerner/meerkat/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="#building-from-source"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdominique-boerner.github.io%2Fmeerkat%2Fcoverage.json" alt="Test coverage"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4" alt="Platform: Windows 10 and 11">
   <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
@@ -462,6 +463,16 @@ dotnet build Meerkat.slnx
 dotnet test Meerkat.slnx
 dotnet run --project src/Meerkat.App
 ```
+
+To see how much of the code the tests cover, and which lines they miss:
+
+```powershell
+dotnet test tests/Meerkat.Tests --settings tests/coverage.runsettings --collect "Code Coverage" --results-directory coverage
+```
+
+The report is a Cobertura file under `coverage`. It counts the code of Meerkat itself, without the
+tests, the sample plugin and what the build generates from XAML. The badge at the top shows the
+figure for `main`; the workflow *Pages* measures it with every change there.
 
 ### Project structure
 
