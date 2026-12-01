@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Dominique Börner",
+  "classifications": ["Meerkat", "Plugin", "WPF"],
+  "identity": "DominiqueBoerner.Meerkat.Plugin",
+  "name": "Meerkat plugin",
+  "description": "A widget for Meerkat that is loaded from the plugins folder.",
+  "shortName": "meerkat-plugin",
+  "defaultName": "MeerkatPlugin",
+  "sourceName": "Acme.Plugin",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "widgetName": {
+      "type": "generated",
+      "generator": "regex",
+      "dataType": "string",
+      "replaces": "Starter",
+      "fileRename": "Starter",
+      "parameters": {
+        "source": "name",
+        "steps": [
+          { "regex": "^.*\\.", "replacement": "" },
+          { "regex": "[^A-Za-z0-9_]", "replacement": "" }
+        ]
+      }
+    },
+    "widgetIdAsWritten": {
+      "type": "generated",
+      "generator": "regex",
+      "dataType": "string",
+      "parameters": {
+        "source": "name",
+        "steps": [
+          { "regex": "[^A-Za-z0-9]+", "replacement": "-" }
+        ]
+      }
+    },
+    "widgetId": {
+      "type": "generated",
+      "generator": "casing",
+      "dataType": "string",
+      "replaces": "acme-plugin",
+      "parameters": {
+        "source": "widgetIdAsWritten",
+        "toLower": true
+      }
+    }
+  }
+}

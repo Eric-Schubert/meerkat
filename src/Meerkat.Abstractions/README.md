@@ -21,6 +21,9 @@ with this package you build a widget of your own as a plugin, without the source
 Every public class that implements `IOverlayWidget` becomes a widget. Build the project and copy its
 output into a folder of the same name as the assembly below `%LocalAppData%\Meerkat\plugins`.
 
+The template `DominiqueBoerner.Meerkat.Templates` creates such a project with a first widget:
+`dotnet new install DominiqueBoerner.Meerkat.Templates`, then `dotnet new meerkat-plugin -n Acme.Deploys`.
+
 [Building widgets](https://github.com/dominique-boerner/meerkat/blob/main/docs/building-widgets.md)
 describes the interface, the services of the shell and the theme.
 

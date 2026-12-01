@@ -104,7 +104,8 @@ jobs:
           ./wingetcreate.exe update DominiqueBoerner.Meerkat --version $env:VERSION --urls $url --submit --token $env:WINGET_TOKEN
           if ($LASTEXITCODE -ne 0) { throw 'Submitting to winget failed.' }
 
-  # Brings the contracts to nuget.org, so that a plugin needs no more than a package reference.
+  # Brings the contracts to nuget.org, so that a plugin needs no more than a package reference, and
+  # the template "dotnet new" creates a plugin from.
   # nuget.org trusts this workflow of this repository and hands out a key that lasts for one run;
   # there is no secret to keep. It takes the packages from the release, so what is published there
   # is what was attested, and it comes last, as it cannot be taken back.

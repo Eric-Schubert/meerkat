@@ -9,6 +9,13 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- Plugins: a template creates a plugin that is ready to be built and tried. Install it once with
+  `dotnet new install DominiqueBoerner.Meerkat.Templates`; `dotnet new meerkat-plugin -n Acme.Deploys`
+  then creates the project with a first widget and its page, and `dotnet build -t:InstallPlugin`
+  copies it to where Meerkat looks for plugins.
+
 ## [1.16.0] - 2026-11-30
 
 ### Added

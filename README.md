@@ -488,6 +488,7 @@ figure for `main`; the workflow *Pages* measures it with every change there.
 | `src/Meerkat.Widgets.Services` | The Services widget for the status of external services |
 | `src/Meerkat.Widgets.Notes` | The Notes widget with the scratchpad |
 | `samples/Meerkat.Plugins.Sample` | A widget that is loaded as a plugin instead of being built in |
+| `templates/Meerkat.Templates` | The template `dotnet new meerkat-plugin` creates a plugin from |
 | `tests/Meerkat.Tests` | Unit tests (xUnit) |
 
 ### Test environment for the Docker widget
@@ -515,6 +516,13 @@ build it as a plugin against the package
 [`DominiqueBoerner.Meerkat.Abstractions`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Abstractions)
 from nuget.org, copy the result into `%LocalAppData%\Meerkat\plugins\<name>`, and Meerkat loads it at its next start. The
 *General* page of the settings lists the plugins it found and opens that folder.
+
+A template creates such a plugin, ready to be built and tried:
+
+```powershell
+dotnet new install DominiqueBoerner.Meerkat.Templates
+dotnet new meerkat-plugin -n Acme.Deploys
+```
 
 Plugins run with all your rights, like any program you start. Only install those you trust.
 
@@ -556,6 +564,12 @@ packages of that release there. No secret is
 needed for that: a trusted publishing policy of the nuget.org account names this repository and
 `release.yml`. A version that is there already is left as it is, and cannot be replaced; a change of
 the contracts only reaches those who build plugins when `ContractVersion` was raised with it.
+
+The template for plugins, `DominiqueBoerner.Meerkat.Templates`, goes the same way, but carries the
+version of the release, so every release publishes it anew. It lies in `templates/Meerkat.Templates`;
+the project it creates references the contracts in the version of `ContractVersion`, and packing it
+fails when the two differ. `./build/Test-Template.ps1` creates a plugin from it and builds it, and
+runs for every pull request.
 
 Tags with a suffix, such as `v1.0.0-beta.1`, are published as pre-releases. To produce the same
 archives locally, run `./build/Publish-Release.ps1 -Version 1.0.0`.
