@@ -9,6 +9,10 @@ things to the shell:
 The shell draws the status bar and the panel, decides what is prominent enough to show, and isolates
 failures.
 
+This document is the reference. To build a first plugin step by step, from `dotnet new` to a widget
+with a status, alerts, a page, settings and an action, follow the guide on the website:
+[Build a widget for Meerkat](https://dominique-boerner.github.io/meerkat/plugins/).
+
 A widget reaches Meerkat in one of two ways, and is written the same for both:
 
 - as a **plugin**: a project of your own, in a repository of your own, whose build output is copied

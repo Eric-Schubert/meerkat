@@ -526,8 +526,9 @@ dotnet new meerkat-plugin -n Acme.Deploys
 
 Plugins run with all your rights, like any program you start. Only install those you trust.
 
-See [Building widgets](docs/building-widgets.md) for a walkthrough of both a plugin and a built-in
-widget.
+[Build a widget for Meerkat](https://dominique-boerner.github.io/meerkat/plugins/) on the website
+goes step by step from the template to a complete widget. [Building widgets](docs/building-widgets.md)
+is the reference for both a plugin and a built-in widget.
 
 ## Releases
 
