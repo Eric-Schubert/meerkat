@@ -165,7 +165,7 @@ nav .gh{height:36px;padding:0 14px;font-size:14px}
 .ext h3{font-size:24px;margin:10px 0 10px}
 .ext p{margin:0 0 22px;color:var(--muted);font-size:15px}
 .ext .btn{height:42px;padding:0 18px;font-size:14px}
-.ext .term{min-width:0;overflow-x:auto;white-space:nowrap}
+.ext .term{min-width:0;overflow-x:auto;white-space:nowrap;font-size:12.5px}
 
 /* hotkeys */
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:52px}
@@ -225,7 +225,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--text
       Meerkat
     </a>
     <div class="links">
-      <a href="#demo">Demo</a><a href="#widgets">Widgets</a><a href="#hotkeys">Hotkeys</a><a href="#install">Install</a>
+      <a href="#demo">Demo</a><a href="#widgets">Widgets</a><a href="#hotkeys">Hotkeys</a><a href="#install">Install</a><a href="plugins/">Build a widget</a>
     </div>
     <a class="btn btn-sec gh" href="https://github.com/dominique-boerner/meerkat" data-link="repo">GitHub</a>
   </div>
@@ -357,14 +357,15 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--text
         <div class="eyebrow">extend</div>
         <h3>Missing something? Build it.</h3>
         <p>A widget is one class behind a small interface. Build it in a repository of your own against a NuGet package, drop the result into the plugins folder, and Meerkat loads it at its next start. No fork needed.</p>
-        <a class="btn btn-sec" href="https://github.com/dominique-boerner/meerkat/blob/main/docs/building-widgets.md#shipping-a-widget-as-a-plugin">Read the guide</a>
+        <a class="btn btn-sec" href="plugins/">Read the guide</a>
       </div>
       <div class="term">
-        <span class="c"># 1. reference the contracts</span><br>
-        <span class="p">&gt;</span> dotnet add package DominiqueBoerner.Meerkat.Abstractions<br>
-        <span class="c"># 2. implement IOverlayWidget and build</span><br>
-        <span class="c"># 3. copy the output to</span><br>
-        %LocalAppData%\Meerkat\plugins\YourWidget
+        <span class="c"># 1. get the template, once</span><br>
+        <span class="p">&gt;</span> dotnet new install DominiqueBoerner.Meerkat.Templates<br>
+        <span class="c"># 2. create your widget</span><br>
+        <span class="p">&gt;</span> dotnet new meerkat-plugin -n Acme.Deploys<br>
+        <span class="c"># 3. build it and copy it to the plugins folder</span><br>
+        <span class="p">&gt;</span> dotnet build -t:InstallPlugin
       </div>
     </div>
   </div>
@@ -437,6 +438,7 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--text
     </a>
     <span>MIT licensed · made by a solo developer</span>
     <div class="r">
+      <a href="plugins/">Build a widget</a>
       <a href="https://github.com/dominique-boerner/meerkat" data-link="repo">GitHub</a>
       <a href="https://github.com/dominique-boerner/meerkat/releases" data-link="releases">Changelog</a>
     </div>
