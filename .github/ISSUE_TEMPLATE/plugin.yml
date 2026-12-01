@@ -1,0 +1,60 @@
+name: Building a plugin
+description: A plugin of yours does not load or work, the contracts lack something, or you published one.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For those who build a widget as a plugin. If a plugin somebody else wrote does not work,
+        tell its author first; Meerkat only loads it.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - Meerkat does not load my plugin, or refuses it
+        - Something of the contracts does not do what it says
+        - The contracts lack something my plugin needs
+        - A package or the documentation is wrong or unclear
+        - I published a plugin and would like it listed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What are you building, and what happens?
+      description: >-
+        What the widget is for, what you tried and what Meerkat did. If the contracts lack something,
+        say what the widget cannot do without it. For a plugin to be listed, its repository and one
+        sentence about it are enough.
+    validations:
+      required: true
+  - type: input
+    id: contract
+    attributes:
+      label: Version of the contracts
+      description: The version of DominiqueBoerner.Meerkat.Abstractions the plugin references.
+      placeholder: 1.4.0
+  - type: input
+    id: version
+    attributes:
+      label: Version of Meerkat
+      description: On the General page of the settings, under updates.
+      placeholder: 1.16.0
+  - type: textarea
+    id: reason
+    attributes:
+      label: What Meerkat says about the plugin
+      description: >-
+        The General page of the settings lists the plugins that were found, and says why if one does
+        not work. If Meerkat wrote the file error.log in %AppData%\Meerkat, what it holds about the
+        plugin helps as well. Read it before you paste it: it may hold host names.
+      render: text
+  - type: textarea
+    id: code
+    attributes:
+      label: The code it is about
+      description: >-
+        A link to the repository, or the few lines that show it: the project file and the call that
+        does not work are usually enough.
+      render: text
