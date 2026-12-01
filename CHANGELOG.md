@@ -9,6 +9,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-01
+
 ### Added
 
 - Plugins: a template creates a plugin that is ready to be built and tried. Install it once with
