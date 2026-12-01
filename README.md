@@ -550,6 +550,13 @@ The packages `DominiqueBoerner.Meerkat.Abstractions` and `DominiqueBoerner.Meerk
 minor number when the contracts gained something and its major number when something a plugin may
 use was removed or changed; Meerkat then refuses plugins built against the old major version.
 
+`./build/Test-Contracts.ps1` checks this, and runs for every pull request and before a release. It
+compares the public types and members of both projects with the packages on nuget.org: a version
+that is published has to be exactly what was published, a new minor version may add, and only a new
+major version may remove or change. It fails when `ContractVersion` has to be raised, and says what
+differs. It compares signatures only: a member that behaves differently than before, or a resource
+of the theme that was renamed, is not found.
+
 A release without a version suffix also publishes the two packages on nuget.org. Should that part
 fail, start the workflow *Release* by hand with the tag of the release; it then only brings the
 packages of that release there. No secret is
