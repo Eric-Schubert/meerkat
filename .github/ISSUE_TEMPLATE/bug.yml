@@ -1,0 +1,68 @@
+name: Something does not work
+description: Meerkat does something wrong, or does not do what it says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Something that touches security does not belong here:
+        please report it in private, as described in the security policy.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The steps that lead to the problem, as exactly as you can.
+      placeholder: |
+        1. Opened the settings
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: A screenshot helps. Remove tokens, passwords and host names you do not want to share.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Meerkat
+      description: On the General page of the settings, under updates.
+      placeholder: 1.16.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Version of Windows
+      placeholder: Windows 11 24H2
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Status bar, panel or settings
+        - Action search
+        - Docker widget
+        - Git widget
+        - Server widget
+        - Services widget
+        - Notes widget
+        - A plugin
+        - Installing or updating
+        - Somewhere else
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: >-
+        If Meerkat wrote one, it is the file error.log in %AppData%\Meerkat. Read it before you paste
+        it: it may hold host names.
+      render: text

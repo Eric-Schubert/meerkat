@@ -1,0 +1,35 @@
+name: An idea
+description: A widget, an action or a setting Meerkat does not have yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to see or do without leaving your work?
+      description: The situation it is about tells more than the solution. What do you look up or do by hand today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Meerkat help?
+      description: If you have something in mind. A sketch is welcome.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of thing is it?
+      options:
+        - A new widget
+        - Something for an existing widget
+        - Something for the status bar, the panel or the action search
+        - Something for those who build plugins
+        - Not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Would you build it?
+      description: Not expected. A widget can also be built as a plugin, without waiting for anyone here.
+      options:
+        - label: I would like to build this myself
