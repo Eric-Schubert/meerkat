@@ -29,6 +29,12 @@ jobs:
       - name: Build
         run: dotnet build Meerkat.slnx --configuration Release --no-restore
 
+      # Creates a plugin with "dotnet new" from the template and builds it against the contracts
+      # from nuget.org, as somebody outside this repository does.
+      - name: Check that the plugin template builds
+        shell: pwsh
+        run: ./build/Test-Template.ps1
+
       - name: Test
         run: dotnet test Meerkat.slnx --configuration Release --no-build
 

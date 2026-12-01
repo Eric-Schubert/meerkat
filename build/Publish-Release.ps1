@@ -12,6 +12,8 @@
     that of the application:
       - DominiqueBoerner.Meerkat.Abstractions.<contract version>.nupkg
       - DominiqueBoerner.Meerkat.Ssh.<contract version>.nupkg
+    the template "dotnet new" creates a plugin from, which carries the version of the application:
+      - DominiqueBoerner.Meerkat.Templates.<version>.nupkg
     and the packages the application is made of, in the CycloneDX format:
       - Meerkat-<version>-sbom.cdx.json
 
@@ -121,6 +123,16 @@ $packages = foreach ($contract in 'Meerkat.Abstractions', 'Meerkat.Ssh') {
     # The package carries the name of the publisher in front of that of the project.
     Get-Item (Join-Path $OutputDirectory "DominiqueBoerner.$contract.*.nupkg")
 }
+
+# The template for a plugin. It is versioned with the application, so every release brings it anew.
+dotnet pack (Join-Path $repositoryRoot 'templates\Meerkat.Templates\Meerkat.Templates.csproj') `
+    --configuration Release `
+    --output $OutputDirectory `
+    -p:Version=$Version | Out-Host
+if ($LASTEXITCODE -ne 0) {
+    throw 'dotnet pack failed for the template.'
+}
+$packages = @($packages) + (Get-Item (Join-Path $OutputDirectory "DominiqueBoerner.Meerkat.Templates.$Version.nupkg"))
 
 # The packages the application is made of, for those who have to know before they run it. The tool
 # comes from dotnet-tools.json and is looked for from the current folder upwards.

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Not a library: the package only carries the folders below "content", which "dotnet new" turns
+    into a project. It is versioned with Meerkat, so every release brings the template as it is then.
+  -->
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <IsPackable>true</IsPackable>
+    <PackageId>DominiqueBoerner.Meerkat.Templates</PackageId>
+    <Title>Templates for Meerkat</Title>
+    <Description>A template for "dotnet new" that creates a widget for Meerkat as a plugin: dotnet new meerkat-plugin -n Acme.Deploys</Description>
+    <PackageTags>dotnet-new;templates;meerkat;wpf</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <!-- What lies below "content" is the template, not code of this project. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Otherwise the folder .template.config is left out, as its name starts with a dot. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- NU5128: a package without a library is what is wanted here. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="content\**\*" Exclude="content\**\bin\**;content\**\obj\**" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- A new plugin is built against the contracts of this Meerkat, so the template follows ContractVersion. -->
+  <Target Name="CheckContractVersionOfTemplate" BeforeTargets="Build;GenerateNuspec">
+    <PropertyGroup>
+      <PluginProject>$(MSBuildProjectDirectory)\content\MeerkatPlugin\Acme.Plugin.csproj</PluginProject>
+      <ExpectedReference>Include="DominiqueBoerner.Meerkat.Abstractions" Version="$(ContractVersion)"</ExpectedReference>
+    </PropertyGroup>
+    <Error Condition="!$([System.IO.File]::ReadAllText('$(PluginProject)').Contains('$(ExpectedReference)'))"
+           Text="The template references another version of the contracts than ContractVersion $(ContractVersion). Set the version of DominiqueBoerner.Meerkat.Abstractions in $(PluginProject) to $(ContractVersion)." />
+  </Target>
+</Project>

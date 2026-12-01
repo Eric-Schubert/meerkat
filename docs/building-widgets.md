@@ -13,7 +13,8 @@ A widget reaches Meerkat in one of two ways, and is written the same for both:
 
 - as a **plugin**: a project of your own, in a repository of your own, whose build output is copied
   into the plugins folder of an unchanged Meerkat. This is the way for a widget that is of use to
-  you or your company only. See [Shipping a widget as a plugin](#shipping-a-widget-as-a-plugin).
+  you or your company only. `dotnet new meerkat-plugin` creates one; see
+  [Shipping a widget as a plugin](#shipping-a-widget-as-a-plugin).
 - **built in**: a project in this repository that is compiled into the application. This is the way
   for a widget that is meant to become part of Meerkat. Steps 1 to 3 describe it.
 
@@ -166,9 +167,42 @@ where an administrator can install plugins for everybody who uses the computer. 
 leave both alone. *Open plugins folder* on the *General* page of the settings leads there; the page
 also lists the plugins that were found, and says why if one does not work.
 
+### Starting from the template
+
+A template for `dotnet new` creates the project with a first widget and its page:
+
+```powershell
+dotnet new install DominiqueBoerner.Meerkat.Templates
+dotnet new meerkat-plugin -n Acme.Deploys
+```
+
+The first line is needed once; `dotnet new update` brings a newer template later. The name decides
+what everything is called:
+
+| From `-n Acme.Deploys` | |
+|---|---|
+| `Acme.Deploys` | The folder, the project, the assembly and the namespace |
+| `DeploysWidget`, `DeploysView` | The widget and its page, after the part behind the last dot |
+| `acme-deploys` | The id of the widget; settle it before anybody uses the plugin |
+
+Then build it and copy it to where Meerkat looks for plugins, in one step:
+
+```powershell
+cd Acme.Deploys
+dotnet build -t:InstallPlugin
+```
+
+Exit Meerkat before, as a loaded plugin keeps its files open, and start it afterwards. The widget
+shows when it last looked for something; replace `Refresh` in `DeploysWidget.cs` with what yours
+watches. The rest of this document applies from [Status and alerts](#status-and-alerts) on.
+
+The project also brings a `README.md` for those who will use the plugin, and an `AGENTS.md` that
+tells a coding assistant the rules a widget follows.
+
 ### The project
 
-The contracts are published as packages on nuget.org:
+The template writes the project described here; this is what it consists of, and how to set one up
+by hand. The contracts are published as packages on nuget.org:
 [`DominiqueBoerner.Meerkat.Abstractions`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Abstractions),
 and [`DominiqueBoerner.Meerkat.Ssh`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Ssh)
 for widgets that reach other machines. The assemblies in them are named `Meerkat.Abstractions` and
