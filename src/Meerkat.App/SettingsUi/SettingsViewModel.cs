@@ -389,7 +389,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             current.Opacity = Opacity;
             current.HideFromScreenCapture = HideFromScreenCapture;
             current.Monitor = SelectedMonitor.DeviceName;
-            current.DisabledWidgets = [.. Widgets.Where(widget => !widget.IsEnabled).Select(widget => widget.Id)];
+            current.DisabledWidgets = AbsentWidgets.KeepDisabled(
+                current.DisabledWidgets,
+                [.. Widgets.Select(widget => widget.Id)],
+                Widgets.Where(widget => !widget.IsEnabled).Select(widget => widget.Id));
             current.Updates.CheckAutomatically = CheckForUpdatesAutomatically;
             current.Updates.DownloadInBackground = DownloadUpdatesInBackground;
             current.Updates.Channel = SelectedChannel.Channel;

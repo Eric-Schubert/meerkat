@@ -9,6 +9,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Fixed
+
+- Meerkat no longer forgets where the tab of a widget was and that the widget was switched off while the
+  widget is not there, such as that of a plugin that could not be loaded.
+
 ## [1.17.0] - 2026-12-01
 
 ### Added
