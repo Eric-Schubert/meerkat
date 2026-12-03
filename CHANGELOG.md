@@ -44,6 +44,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
   and hands them to the widget that reports, which shows the buttons and what an action said. With
   them the contracts for widgets are at version 1.5; a plugin that uses them needs this version of
   Meerkat, and a plugin built against an earlier version works as before.
+- Plugins: `IMeerkatApp.Notes.NoteMenu` takes entries for the menu of a note in the Notes widget as
+  `Contribution<NoteContext>`, with the title, the folders and the file of the note.
 
 ### Changed
 
