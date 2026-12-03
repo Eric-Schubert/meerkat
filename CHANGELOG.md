@@ -37,6 +37,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - Git widget: a pipeline or scheduled run that failed shows a button for every action a plugin
   offers on it, such as *Why?*, and below the run what the plugin said, until you dismiss it. The
   buttons only appear while the widget may share, and nothing is handed over before you press one.
+- Notes widget: plugins can add entries to the menu of a note. They stand in a part of their own,
+  name the plugin as their tooltip, and say at the top right of the page how it went.
 - Plugins: `IMeerkatApp` is where a plugin adds to what Meerkat and its widgets show; a widget asks
   for it in its constructor, and a class that implements `IMeerkatPlugin` gets it without being a
   widget. `IOverlayWidget.ReportsDescription` and `Reports` offer reports, each with a `Kind`;
