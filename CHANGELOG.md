@@ -26,6 +26,19 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - Notes widget: the list of the notes can be made wider or narrower by dragging the line between it
   and the note. The width is remembered; a double click on the line puts it back.
 
+- Plugins can extend Meerkat without adding a widget. Under *General*, the settings say for every
+  plugin what it added.
+- A widget can let plugins read what it reports and shows the actions they offer on it. Nothing is
+  shared until you allow it: a widget that has something to share shows *Share with other widgets*
+  on its page of the settings, switched off at first, and says there what it would share.
+- Plugins: `IMeerkatApp` is where a plugin adds to what Meerkat and its widgets show; a widget asks
+  for it in its constructor, and a class that implements `IMeerkatPlugin` gets it without being a
+  widget. `IOverlayWidget.ReportsDescription` and `Reports` offer reports, each with a `Kind`;
+  `IMeerkatApp.Reports` reads them, takes actions on them as `Contribution<WidgetReportContext>`
+  and hands them to the widget that reports, which shows the buttons and what an action said. With
+  them the contracts for widgets are at version 1.5; a plugin that uses them needs this version of
+  Meerkat, and a plugin built against an earlier version works as before.
+
 ### Changed
 
 - Notes widget: subfolders of the folder with the notes, which were ignored so far, now show up as
