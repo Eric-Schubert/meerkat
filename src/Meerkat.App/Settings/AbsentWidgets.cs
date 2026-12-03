@@ -6,9 +6,12 @@ namespace Meerkat.App.Settings;
 /// </summary>
 public static class AbsentWidgets
 {
-    /// <summary>The widgets to store as disabled: those switched off now, and absent ones that were switched off before.</summary>
-    public static List<string> KeepDisabled(IEnumerable<string> stored, IReadOnlyCollection<string> present, IEnumerable<string> disabled) =>
-        [.. stored.Where(id => !present.Contains(id)), .. disabled];
+    /// <summary>
+    /// The widgets to store for a switch, such as being switched off: those it is set for now, and absent
+    /// ones it was set for before.
+    /// </summary>
+    public static List<string> KeepChosen(IEnumerable<string> stored, IReadOnlyCollection<string> present, IEnumerable<string> chosen) =>
+        [.. stored.Where(id => !present.Contains(id)), .. chosen];
 
     /// <summary>The order to store: that of the present widgets, with each absent one still behind the one it followed.</summary>
     public static List<string> KeepOrder(IEnumerable<string> stored, IEnumerable<string> present)
