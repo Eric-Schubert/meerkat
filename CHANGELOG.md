@@ -31,6 +31,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - A widget can let plugins read what it reports and shows the actions they offer on it. Nothing is
   shared until you allow it: a widget that has something to share shows *Share with other widgets*
   on its page of the settings, switched off at first, and says there what it would share.
+- Git widget: shares its pipelines or workflow runs when allowed, and for one that failed its stages
+  and the last lines of the log of the jobs that failed. The log is fetched when a plugin asks for
+  it, and what looks like a token or a password in it is replaced by `[hidden]`.
+- Git widget: a pipeline or scheduled run that failed shows a button for every action a plugin
+  offers on it, such as *Why?*, and below the run what the plugin said, until you dismiss it. The
+  buttons only appear while the widget may share, and nothing is handed over before you press one.
 - Plugins: `IMeerkatApp` is where a plugin adds to what Meerkat and its widgets show; a widget asks
   for it in its constructor, and a class that implements `IMeerkatPlugin` gets it without being a
   widget. `IOverlayWidget.ReportsDescription` and `Reports` offer reports, each with a `Kind`;
