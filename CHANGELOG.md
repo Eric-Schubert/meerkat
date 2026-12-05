@@ -30,6 +30,14 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - A plugin can say what it is: a file `<Id>.xml` next to its assembly, in the form of an entry of the
   registry, gives it a name, an author and a description. Meerkat reads it from the folder of the
   plugin and asks nobody. The template for plugins and the sample bring one.
+- The settings have a page *Plugins*. It shows the plugins that are installed, which stood under
+  *General*, as cards: what a plugin calls itself, its version, whether it is in use, and what went
+  wrong, with the way to its settings, its folder, its repository and the log. Below them it shows
+  what others built, from the registry: who wrote a plugin, what it does, where it runs and whether
+  it fits this Meerkat, with a link to its repository. That list can be searched. It is read from the
+  website of Meerkat when you ask for it, and not before, and what was read is kept for the next time.
+- In the navigation of the settings a line sets the widgets apart from the pages of Meerkat, and a
+  widget that a plugin added says so.
 - A registry of plugins in the repository of Meerkat: one file for each plugin its author wants listed,
   with where it runs and the contracts it is built against, and one list of them all on the website.
   It names plugins and links to them; nothing is installed from it. *Getting listed* in
@@ -69,7 +77,7 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - Notes widget: the list of the notes can be made wider or narrower by dragging the line between it
   and the note. The width is remembered; a double click on the line puts it back.
 
-- Plugins can extend Meerkat without adding a widget. Under *General*, the settings say for every
+- Plugins can extend Meerkat without adding a widget. Under *Plugins*, the settings say for every
   plugin what it added.
 - A widget can let plugins read what it reports and shows the actions they offer on it. Nothing is
   shared until you allow it: a widget that has something to share shows *Share with other widgets*

@@ -69,7 +69,8 @@ never takes the keyboard focus from your editor.
 
 **What it does with your access.** Meerkat has no telemetry and no account. It contacts GitHub to
 look for its own updates, and otherwise only the servers and services you entered; the image scan
-lets Trivy fetch its vulnerability database. Tokens and passwords are kept
+lets Trivy fetch its vulnerability database, and the list of plugins others built is read from the
+website of Meerkat when you ask for it. Tokens and passwords are kept
 in the Windows Credential Manager, never in the settings file. Other machines are read-only until you
 allow more for each of them. A widget hands what it knows to plugins only once you allowed it for
 that widget.
@@ -344,7 +345,8 @@ checksum file to be signed with it. Nothing is installed without your consent:
 
 The update check contacts `api.github.com` and `github.com` and sends no data besides the request
 itself. Apart from it, Meerkat only uses the network for the Git, Server and Services widgets once you have
-configured them, and only to reach the servers you entered. Updating is only available in the
+configured them, and only to reach the servers you entered, and for the list of plugins others
+built, which the settings read from `dominique-boerner.github.io` when you ask for it. Updating is only available in the
 published single-file builds. Where `Meerkat.exe` lies in a folder only administrators may change,
 such as `C:\Program Files`, Windows asks for administrator rights when the update is installed.
 
@@ -585,7 +587,7 @@ Widgets implement a small interface. A widget of your own does not have to becom
 build it as a plugin against the package
 [`DominiqueBoerner.Meerkat.Abstractions`](https://www.nuget.org/packages/DominiqueBoerner.Meerkat.Abstractions)
 from nuget.org, copy the result into `%LocalAppData%\Meerkat\plugins\<name>`, and Meerkat loads it at its next start. The
-*General* page of the settings lists the plugins it found and opens that folder.
+*Plugins* page of the settings lists the plugins it found and opens that folder.
 
 A template creates such a plugin, ready to be built and tried:
 

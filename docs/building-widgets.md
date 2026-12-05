@@ -167,7 +167,7 @@ A plugin is a folder that holds an assembly of the same name:
 
 Meerkat looks into that folder when it starts, and into a `plugins` folder next to `Meerkat.exe`,
 where an administrator can install plugins for everybody who uses the computer. Updates of Meerkat
-leave both alone. *Open plugins folder* on the *General* page of the settings leads there; the page
+leave both alone. *Open plugins folder* on the *Plugins* page of the settings leads there; the page
 also lists the plugins that were found, and says why if one does not work.
 
 ### Starting from the template
@@ -270,7 +270,7 @@ The switch *Share with other widgets* is not a wall against a plugin, which coul
 data on its own. It is how a widget and the user say what is meant to be read, and what a plugin
 that plays by the rules gets: what a widget shares through [reports](#reports) and nothing else.
 
-A plugin without a widget has no switch of its own. The settings list under *General* what every
+A plugin without a widget has no switch of its own. The settings list under *Plugins* what every
 plugin added, and removing its folder is how it is switched off.
 
 ### What a plugin says about itself
@@ -292,7 +292,8 @@ The `Id` is the name of the assembly and of the folder; a file that names anothe
 `Repository`, `Platforms` and `Contracts` may be added, as [below](#getting-listed): the file is
 the entry of the registry, so a plugin that gets listed hands in the file it already has. Meerkat
 reads it from the folder and asks nobody, so it serves a plugin that is never listed just as
-well. A plugin without the file works as before.
+well. The page *Plugins* of the settings shows a plugin by what the file says; one without the
+file is shown by the name of its folder and works as before.
 
 The template brings the file and copies it next to the assembly:
 
@@ -348,7 +349,10 @@ dotnet run --project tools/Registry -- check registry
 
 Once the pull request is merged, the entry is part of
 `https://dominique-boerner.github.io/meerkat/registry/PluginList.xml`, which is built from all of
-them. The registry lists and links. Meerkat installs nothing from it, and being listed does not say
+them. The page *Plugins* of the settings shows that list once the user asks for it, and keeps what
+it read for the next time, with what fits
+the system and the contracts of the Meerkat that runs, and opens the repository of a plugin in the
+browser. The registry lists and links. Meerkat installs nothing from it, and being listed does not say
 that a plugin was reviewed: what [Trust](#trust) says holds for every plugin on the list. An entry
 is removed when its repository is gone, or when the plugin does harm.
 
