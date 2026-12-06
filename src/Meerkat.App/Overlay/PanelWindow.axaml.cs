@@ -1,8 +1,10 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Meerkat.Abstractions;
 using Meerkat.App.Animation;
 using Meerkat.Platform;
@@ -22,35 +24,80 @@ public partial class PanelWindow : Window
     // The line around the panel, which the bar does not have.
     private const double Edge = 1;
 
-    // How much the opening swings; see PanelPlacement.Overshoot for the room this needs.
-    private const double Spring = 0.9;
+    // The panel is pulled open and shut as by a spring, so a change of mind on the way is followed from
+    // where the panel is and as fast as it was going. Opening swings a little beyond the size and back;
+    // see PanelPlacement.Overshoot for the room this needs. Closing is faster and does not swing: what
+    // goes away should not ask for attention.
+    private const double OpenStiffness = 380;
+    private const double OpenDamping = 0.75;
+    private const double CloseStiffness = 900;
 
-    // What the bar does not show comes in once the panel has grown this far, the page a little later.
-    private const double HeadFadeStart = 0.3;
-    private const double HeadFadeEnd = 0.7;
-    private const double PageFadeStart = 0.7;
+    // What the bar does not show comes in piece by piece, each once the panel has grown far enough for
+    // it and each with a small movement of its own: first the buttons and the tabs, one after the
+    // other, then the page.
+    private const double PartStiffness = 420;
+    private const double PartDamping = 0.8;
+    private const double ButtonsFrom = 0.3;
+    private const double TabsFrom = 0.3;
+    private const double TabsApart = 0.07;
+    private const double TabsUntil = 0.6;
+    private const double PageHeadFrom = 0.6;
+    private const double PageFrom = 0.72;
+    private const double HeadShift = 8;
+    private const double PageShift = 12;
+
+    // The animal gets up with more of a swing than the panel has.
+    private const double PoseStiffness = 300;
+    private const double PoseDamping = 0.55;
+
+    // The mark of the selected tab travels to another tab with its front edge ahead and its back edge
+    // behind, so it stretches on the way and gathers itself where it arrives.
+    private const double FrontStiffness = 700;
+    private const double BackStiffness = 300;
+    private const double EdgeDamping = 0.85;
+    private const double EdgeRestDistance = 0.25;
+    private const double EdgeRestSpeed = 5;
+
+    // What a tab keeps free on either side; the mark is as wide as the chip, not as the tab.
+    private const double TabGap = 2;
+
+    // The panel is as opaque as the bar at first and fully opaque once it has grown this far.
+    private const double OpaqueFrom = 0.3;
 
     // The bar is not quite opaque even at full opacity; see Overlay.Surface.
     private const double BarSurfaceOpacity = 0.95;
 
-    private static readonly TimeSpan OpenDuration = TimeSpan.FromMilliseconds(340);
-    private static readonly TimeSpan CloseDuration = TimeSpan.FromMilliseconds(190);
-
     private readonly IOverlayWindows _overlayWindows;
     private readonly ISystemAnimations _animations;
-    private readonly Tween _tween = new();
 
-    // Identifies the most recent animation, so that a superseded one does not hide a panel that was reopened.
-    private int _animationVersion;
+    // From 0, the bar, to 1, the open panel; a little beyond while it swings.
+    private readonly Spring _growth = new();
+    private readonly Spring _pose = new();
+    private readonly Part _buttons = new(ButtonsFrom);
+    private readonly Part _pageHead = new(PageHeadFrom);
+    private readonly Part _page = new(PageFrom);
+    private readonly List<Part> _tabs = [];
+
+    // The left and the right edge of the mark of the selected tab, in units from the left of the head.
+    private readonly Spring _markLeft = new();
+    private readonly Spring _markRight = new();
+    private WidgetEntryViewModel? _marked;
+    private Rect _markTarget;
+    private bool _markTravelsRight;
+    private bool _isMarkMoving;
+    private TimeSpan? _lastMarkFrame;
+    private PanelViewModel? _viewModel;
+
+    // 1 while the panel is to be open, 0 while it is to be the bar.
+    private double _target;
+    private bool _isMoving;
+    private TimeSpan? _lastFrame;
 
     // Where the panel starts and where it ends, in units from the top left corner of the window.
     private Rect _bar = new(0, 0, 200, 30);
     private Rect _panel = new(0, 0, 680, 640);
-    private PanelGrowth _growth = PanelGrowth.Left;
+    private PanelGrowth _side = PanelGrowth.Left;
     private bool _growsUp;
-
-    // From 0, the bar, to 1, the open panel; a little beyond while it swings.
-    private double _progress;
     private bool _isSettled;
 
     private bool _resizing;
@@ -85,6 +132,9 @@ public partial class PanelWindow : Window
 
         // The head is measured only once the window is shown; the page takes what the head leaves.
         Header.SizeChanged += (_, _) => Apply();
+
+        // A tab may move or change its width at any time, and the mark stays with it.
+        LayoutUpdated += (_, _) => PlaceMark();
         Apply();
     }
 
@@ -118,7 +168,7 @@ public partial class PanelWindow : Window
     public double BarOpacity { get; set; } = 1;
 
     /// <summary>From 0, as large as the status bar, to 1, open; for tests.</summary>
-    internal double Progress => _progress;
+    internal double Progress => _growth.Position;
 
     /// <summary>
     /// Says where the panel grows from and to, and moves the window there. An open panel is where it
@@ -137,14 +187,14 @@ public partial class PanelWindow : Window
 
         _bar = placement.Bar.Translate(-(Vector)placement.Window.TopLeft);
         _panel = placement.Panel.Translate(-(Vector)placement.Window.TopLeft);
-        _growth = placement.Growth;
+        _side = placement.Growth;
         _growsUp = placement.GrowsUp;
 
         // The head lies at the edge the bar is at, and the corner to drag at the one that faces the screen.
         DockPanel.SetDock(Header, _growsUp ? Dock.Bottom : Dock.Top);
-        ResizeThumb.HorizontalAlignment = _growth == PanelGrowth.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        ResizeThumb.HorizontalAlignment = _side == PanelGrowth.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         ResizeThumb.VerticalAlignment = _growsUp ? VerticalAlignment.Top : VerticalAlignment.Bottom;
-        ResizeThumb.Cursor = new Cursor((_growth == PanelGrowth.Left) == _growsUp
+        ResizeThumb.Cursor = new Cursor((_side == PanelGrowth.Left) == _growsUp
             ? StandardCursorType.TopLeftCorner
             : StandardCursorType.TopRightCorner);
 
@@ -158,12 +208,11 @@ public partial class PanelWindow : Window
     /// <summary>Shows the panel, growing it out of the status bar.</summary>
     public void Open()
     {
-        _animationVersion++;
+        _target = 1;
         if (!IsVisible)
         {
             // Start as the bar; without this the panel would flash at its full size for one frame.
-            _tween.Stop();
-            _progress = 0;
+            Rest(0);
             Apply();
         }
 
@@ -181,33 +230,133 @@ public partial class PanelWindow : Window
         // The system may have placed the window itself when it appeared.
         Position = position;
         Activate();
-
-        var start = _progress;
-        Animate(OpenDuration, time => start + ((1 - start) * SwingOut(time)), () => Settle(true));
+        Move();
     }
 
     /// <summary>Shrinks the panel back into the status bar and hides it afterwards.</summary>
     public void Dismiss(bool animated)
     {
-        var version = ++_animationVersion;
+        _target = 0;
         Settle(false);
-        if (!animated)
+        if (animated && IsVisible)
         {
-            _tween.Stop();
+            Move();
+        }
+        else
+        {
             Collapse();
+        }
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _viewModel = DataContext as PanelViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelChanged;
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        DataContext = null;
+        base.OnClosed(e);
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PanelViewModel.SelectedWidget))
+        {
+            PlaceMark();
+        }
+    }
+
+    /// <summary>
+    /// Puts the mark at the selected tab. It travels there when the user chose another tab in an open
+    /// panel; whatever else changes where the tab is, the mark is there with it at once.
+    /// </summary>
+    private void PlaceMark()
+    {
+        var selected = _viewModel?.SelectedWidget;
+        if (selected is null
+            || FindTab(selected) is not { Bounds.Width: > 0 } tab
+            || tab.TranslatePoint(default, Header) is not { } origin)
+        {
+            Selection.IsVisible = false;
+            _marked = null;
+            _isMarkMoving = false;
             return;
         }
 
-        // Faster than the opening and without the swing: what goes away should not ask for attention.
-        var start = _progress;
-        Animate(CloseDuration, time => start * (1 - EaseInOut(time)), () =>
+        var target = new Rect(origin.X + TabGap, origin.Y, Math.Max(0, tab.Bounds.Width - (2 * TabGap)), tab.Bounds.Height);
+        var chosen = selected != _marked;
+        if (chosen && _marked is not null && _isSettled && _animations.AreEnabled)
         {
-            if (version == _animationVersion)
+            _markTravelsRight = target.Center.X > (_markLeft.Position + _markRight.Position) / 2;
+            if (!_isMarkMoving)
             {
-                Collapse();
+                _isMarkMoving = true;
+                _lastMarkFrame = null;
+                RequestAnimationFrame(OnMarkFrame);
             }
-        });
+        }
+        else if (chosen || !_isMarkMoving || !_isSettled)
+        {
+            _isMarkMoving = false;
+            _markLeft.SnapTo(target.X);
+            _markRight.SnapTo(target.Right);
+        }
+
+        _marked = selected;
+        _markTarget = target;
+
+        // A tab that is still coming in brings its mark along, and the bar the panel starts as has none.
+        var grown = Math.Clamp(_growth.Position / OpaqueFrom, 0, 1);
+        Selection.Opacity = grown * tab.Opacity;
+        Selection.IsVisible = true;
+        ShowMark();
     }
+
+    private void OnMarkFrame(TimeSpan time)
+    {
+        if (!_isMarkMoving)
+        {
+            return;
+        }
+
+        var seconds = _lastMarkFrame is { } last ? Math.Max(0, (time - last).TotalSeconds) : 0;
+        _lastMarkFrame = time;
+        _markLeft.Advance(_markTarget.X, _markTravelsRight ? BackStiffness : FrontStiffness, EdgeDamping, seconds);
+        _markRight.Advance(_markTarget.Right, _markTravelsRight ? FrontStiffness : BackStiffness, EdgeDamping, seconds);
+        if (_markLeft.IsAtRest(_markTarget.X, EdgeRestDistance, EdgeRestSpeed) && _markRight.IsAtRest(_markTarget.Right, EdgeRestDistance, EdgeRestSpeed))
+        {
+            _isMarkMoving = false;
+            _markLeft.SnapTo(_markTarget.X);
+            _markRight.SnapTo(_markTarget.Right);
+        }
+        else
+        {
+            RequestAnimationFrame(OnMarkFrame);
+        }
+
+        ShowMark();
+    }
+
+    private void ShowMark()
+    {
+        Selection.Margin = new Thickness(_markLeft.Position, _markTarget.Y, 0, 0);
+        Selection.Width = Math.Max(0, _markRight.Position - _markLeft.Position);
+        Selection.Height = _markTarget.Height;
+    }
+
+    private Control? FindTab(WidgetEntryViewModel widget) =>
+        StatusTabs.ContainerFromItem(widget) ?? PlainTabs.ContainerFromItem(widget);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -221,7 +370,8 @@ public partial class PanelWindow : Window
 
     private void Collapse()
     {
-        _progress = 0;
+        _isMoving = false;
+        Rest(0);
         Apply();
 
         // The bar is back before the panel is gone, so that there is no moment without either.
@@ -229,36 +379,107 @@ public partial class PanelWindow : Window
         Hide();
     }
 
-    private void Animate(TimeSpan duration, Func<double, double> progressAt, Action completed) => _tween.Start(
-        // Without a duration the panel is where it belongs at once: for whoever turned animations off.
-        _animations.AreEnabled ? duration : TimeSpan.Zero,
-        time =>
-        {
-            _progress = progressAt(time);
-            Apply();
-        },
-        completed);
-
-    // Goes a little beyond the end and comes back, as something that was let go of would.
-    private static double SwingOut(double time)
+    /// <summary>Lets the panel go where it is to be, from where it is and as fast as it is going.</summary>
+    private void Move()
     {
-        // Said outright, as the sum below does not come out as exactly nothing.
-        if (time <= 0)
+        // Without movement the panel is where it belongs at once: for whoever turned animations off.
+        if (!_animations.AreEnabled)
         {
-            return 0;
+            _isMoving = false;
+            if (_target > 0)
+            {
+                Rest(1);
+                Apply();
+                Settle(true);
+            }
+            else
+            {
+                Collapse();
+            }
+
+            return;
         }
 
-        var rest = time - 1;
-        return 1 + ((Spring + 1) * rest * rest * rest) + (Spring * rest * rest);
+        if (!_isMoving)
+        {
+            _isMoving = true;
+            _lastFrame = null;
+            RequestAnimationFrame(OnFrame);
+        }
     }
 
-    private static double EaseInOut(double time) =>
-        time < 0.5 ? 4 * time * time * time : 1 - (Math.Pow((-2 * time) + 2, 3) / 2);
+    // Called once for every picture the screen shows, which is what keeps the movement even.
+    private void OnFrame(TimeSpan time)
+    {
+        if (!_isMoving)
+        {
+            return;
+        }
+
+        var seconds = _lastFrame is { } last ? Math.Max(0, (time - last).TotalSeconds) : 0;
+        _lastFrame = time;
+        var opening = _target > 0;
+        _growth.Advance(_target, opening ? OpenStiffness : CloseStiffness, opening ? OpenDamping : 1, seconds);
+        _pose.Advance(_target, opening ? PoseStiffness : CloseStiffness, opening ? PoseDamping : 1, seconds);
+        var atRest = _growth.IsAtRest(_target) && _pose.IsAtRest(_target);
+        foreach (var part in Parts())
+        {
+            var shown = part.Target(_growth.Position);
+            part.Spring.Advance(shown, opening ? PartStiffness : CloseStiffness, opening ? PartDamping : 1, seconds);
+            atRest &= part.Spring.IsAtRest(shown);
+        }
+
+        Apply();
+        if (!opening && _growth.IsAtRest(0))
+        {
+            Collapse();
+            return;
+        }
+
+        if (opening && !_isSettled && _growth.IsAtRest(1))
+        {
+            Settle(true);
+        }
+
+        if (atRest)
+        {
+            _isMoving = false;
+            return;
+        }
+
+        RequestAnimationFrame(OnFrame);
+    }
+
+    /// <summary>Puts everything where it is when the panel is the bar, 0, or open, 1, without any movement left.</summary>
+    private void Rest(double at)
+    {
+        _growth.SnapTo(at);
+        _pose.SnapTo(at);
+        foreach (var part in Parts())
+        {
+            part.Spring.SnapTo(at);
+        }
+    }
+
+    /// <summary>What comes in piece by piece, with a part for every tab without chips there is.</summary>
+    private IEnumerable<Part> Parts()
+    {
+        while (_tabs.Count < PlainTabs.ItemCount)
+        {
+            // A tab that is new in an open panel is simply there.
+            var part = new Part(Math.Min(TabsFrom + (TabsApart * _tabs.Count), TabsUntil));
+            part.Spring.SnapTo(part.Target(_growth.Position));
+            _tabs.Add(part);
+        }
+
+        return _tabs.Take(PlainTabs.ItemCount).Concat([_buttons, _pageHead, _page]);
+    }
 
     /// <summary>Gives the panel the place and the look that belong to how far it has grown.</summary>
     private void Apply()
     {
-        var progress = _progress;
+        _ = Parts();
+        var progress = Math.Clamp(_growth.Position, 0, 1 + PanelPlacement.Overshoot);
         var rectangle = new Rect(
             Mix(_bar.X, _panel.X, progress),
             Mix(_bar.Y, _panel.Y, progress),
@@ -274,7 +495,7 @@ public partial class PanelWindow : Window
         var room = new Size(Math.Max(0, rectangle.Width - (2 * Edge)), Math.Max(0, rectangle.Height - (2 * Edge) - head));
         Body.Width = page.Width;
         Body.Height = page.Height;
-        Canvas.SetLeft(Body, _growth switch
+        Canvas.SetLeft(Body, _side switch
         {
             PanelGrowth.Left => room.Width - page.Width,
             PanelGrowth.BothSides => (room.Width - page.Width) / 2,
@@ -282,21 +503,53 @@ public partial class PanelWindow : Window
         });
         Canvas.SetTop(Body, _growsUp ? room.Height - page.Height : 0);
 
-        var shown = Math.Clamp(progress, 0, 1);
-        var headShown = Math.Clamp((shown - HeadFadeStart) / (HeadFadeEnd - HeadFadeStart), 0, 1);
-        var pageShown = Math.Clamp((shown - PageFadeStart) / (1 - PageFadeStart), 0, 1);
-        PlainPart.Opacity = headShown;
-        HeaderButtons.Opacity = headShown;
-        ResizeThumb.Opacity = pageShown;
-        Body.Opacity = pageShown;
+        // The tabs and the buttons come from the side they are at, the page from the head.
+        Reveal(HeaderButtons, _buttons, new Vector(HeadShift, 0));
+        Reveal(Separator, _tabs.Count > 0 ? _tabs[0] : _buttons, new Vector(-HeadShift, 0));
+        for (var index = 0; index < PlainTabs.ItemCount; index++)
+        {
+            if (PlainTabs.ContainerFromIndex(index) is { } tab)
+            {
+                Reveal(tab, _tabs[index], new Vector(-HeadShift, 0));
+            }
+        }
+
+        var fromTheHead = new Vector(0, _growsUp ? PageShift : -PageShift);
+        Reveal(PageCard, _pageHead, fromTheHead);
+        Reveal(PageHead, _pageHead, fromTheHead);
+        Reveal(Page, _page, fromTheHead);
+        ResizeThumb.Opacity = Page.Opacity;
 
         // What cannot be seen yet must not be clicked either.
-        HeaderButtons.IsHitTestVisible = headShown > 0;
-        BodyHost.IsHitTestVisible = pageShown > 0;
+        HeaderButtons.IsHitTestVisible = HeaderButtons.Opacity > 0;
+        PlainPart.IsHitTestVisible = HeaderButtons.Opacity > 0;
+        BodyHost.IsHitTestVisible = Page.Opacity > 0;
+
+        PlaceMark();
 
         // The animal stands up as the panel opens, and ducks again as it closes.
-        Logo.Raised = shown;
-        PanelRoot.Opacity = Mix(Math.Clamp(BarOpacity, 0, 1) * BarSurfaceOpacity, 1, Math.Clamp(shown / HeadFadeStart, 0, 1));
+        Logo.Raised = _pose.Position;
+        PanelRoot.Opacity = Mix(Math.Clamp(BarOpacity, 0, 1) * BarSurfaceOpacity, 1, Math.Clamp(progress / OpaqueFrom, 0, 1));
+    }
+
+    // A part that is on its way is a little off its place, towards where it comes from.
+    private static void Reveal(Control control, Part part, Vector from)
+    {
+        var shown = part.Spring.Position;
+        control.Opacity = Math.Clamp(shown, 0, 1);
+        if (Math.Abs(1 - shown) < 0.001)
+        {
+            control.RenderTransform = null;
+            return;
+        }
+
+        if (control.RenderTransform is not TranslateTransform shift)
+        {
+            control.RenderTransform = shift = new TranslateTransform();
+        }
+
+        shift.X = from.X * (1 - shown);
+        shift.Y = from.Y * (1 - shown);
     }
 
     private static double Mix(double from, double to, double progress) => from + ((to - from) * progress);
@@ -440,7 +693,7 @@ public partial class PanelWindow : Window
         // instead of the window; that keeps the corner under the pointer.
         var cursor = ScreenPoint(e);
         var moved = new Vector((cursor.X - _resizeStartCursor.X) / RenderScaling, (cursor.Y - _resizeStartCursor.Y) / RenderScaling);
-        var wider = _growth switch
+        var wider = _side switch
         {
             PanelGrowth.Left => -moved.X,
 
@@ -470,4 +723,13 @@ public partial class PanelWindow : Window
     }
 
     private PixelPoint ScreenPoint(PointerEventArgs e) => this.PointToScreen(e.GetPosition(this));
+
+    /// <summary>Something that shows once the panel has grown far enough for it.</summary>
+    /// <param name="from">How far the panel has to have grown, from 0 to 1.</param>
+    private sealed class Part(double from)
+    {
+        public Spring Spring { get; } = new();
+
+        public double Target(double grown) => grown >= from ? 1 : 0;
+    }
 }

@@ -9,6 +9,15 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Changed
+
+- The panel moves more smoothly. It is pulled open and shut as by a spring, in step with the pictures
+  the screen shows, so pressing `Ctrl+Alt+M` again while it is still on its way turns it round where
+  it is instead of starting anew. The buttons and tabs of its head and its page come in one after the
+  other, each with a small movement of its own, and the meerkat stretches as it gets up.
+- The mark of the selected tab travels to the tab you choose instead of going out on one and on at
+  the other: its front edge runs ahead and its back edge follows, so it stretches on the way.
+
 ## [2.4.0] - 2026-12-06
 
 ### Changed
