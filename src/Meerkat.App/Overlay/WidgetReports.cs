@@ -3,8 +3,8 @@ using Meerkat.App.Diagnostics;
 
 namespace Meerkat.App.Overlay;
 
-/// <summary>A widget that is switched on and works, and whether the user allowed it to share.</summary>
-public readonly record struct RunningWidget(IOverlayWidget Widget, bool IsShared);
+/// <summary>A widget that is switched on and works.</summary>
+public readonly record struct RunningWidget(IOverlayWidget Widget);
 
 /// <summary>
 /// Hands the reports of the widgets to other widgets. Widgets are created before the shell is, so the
@@ -22,7 +22,7 @@ public sealed class WidgetReports(ErrorLog errorLog)
     public IReadOnlyList<WidgetReportSource> All()
     {
         var sources = new List<WidgetReportSource>();
-        foreach (var (widget, isShared) in _running())
+        foreach (var widget in _running().Select(running => running.Widget))
         {
             try
             {
@@ -32,8 +32,8 @@ public sealed class WidgetReports(ErrorLog errorLog)
                     continue;
                 }
 
-                // The switch is enforced here, not left to the widget: one that is not allowed is not even asked.
-                sources.Add(new WidgetReportSource(widget.Id, widget.Title, description, isShared, isShared ? [.. widget.Reports] : []));
+                // What a widget describes and lists is what plugins may read; there is nothing to allow first.
+                sources.Add(new WidgetReportSource(widget.Id, widget.Title, description, IsShared: true, [.. widget.Reports]));
             }
             catch (Exception exception)
             {

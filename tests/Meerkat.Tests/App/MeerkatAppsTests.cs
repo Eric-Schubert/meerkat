@@ -27,7 +27,7 @@ public sealed class MeerkatAppsTests : IDisposable
         _plugin = _apps.For("Acme.Hints");
         _widget = _apps.For(MeerkatApps.BuiltIn);
         _git.Offered.Add(Report("pipeline:1", "pipeline-failed"));
-        _running.Add(new RunningWidget(_git, IsShared: true));
+        _running.Add(new RunningWidget(_git));
     }
 
     public void Dispose()
@@ -55,7 +55,7 @@ public sealed class MeerkatAppsTests : IDisposable
     }
 
     [Fact]
-    public async Task WithoutTheSwitchOfTheUser_NothingIsOfferedAndNothingRuns()
+    public async Task OnceTheWidgetIsSwitchedOff_NothingIsOfferedAndNothingRuns()
     {
         var asked = 0;
         _plugin.Reports.Actions.Add(Action("why", "Why?", run: _ =>
@@ -65,8 +65,8 @@ public sealed class MeerkatAppsTests : IDisposable
         }));
         var action = Assert.Single(_widget.Reports.ActionsFor("git", "pipeline:1"));
 
-        // The user takes the permission back while the button is still shown.
-        _running[0] = new RunningWidget(_git, IsShared: false);
+        // The user switches the widget off while the action is still shown.
+        _running.Clear();
 
         Assert.Empty(_widget.Reports.ActionsFor("git", "pipeline:1"));
         Assert.False((await action.Run(CancellationToken.None)).Succeeded);
@@ -186,7 +186,7 @@ public sealed class MeerkatAppsTests : IDisposable
     {
         var source = Assert.Single(_plugin.Reports.All());
 
-        Assert.Equal(("git", true, "pipeline-failed"), (source.WidgetId, source.IsShared, Assert.Single(source.Reports).Kind));
+        Assert.Equal(("git", "pipeline-failed"), (source.WidgetId, Assert.Single(source.Reports).Kind));
     }
 
     [Fact]
