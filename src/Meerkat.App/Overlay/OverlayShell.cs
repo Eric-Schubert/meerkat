@@ -720,7 +720,7 @@ public sealed class OverlayShell(
         var registry = new PluginRegistryViewModel(
             pluginList,
             pluginNames,
-            OperatingSystem.IsWindows() ? "windows" : "linux",
+            OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux",
             PluginContract.Offered[PluginContract.WidgetAssemblyName].Major,
             commands.OpenUrl,
             pluginListStore,

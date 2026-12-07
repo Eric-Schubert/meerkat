@@ -184,6 +184,7 @@ public sealed partial class ListedPluginViewModel : ObservableObject
     {
         "windows" => "Windows",
         "linux" => "Linux",
+        "macos" => "macOS",
         _ => platform,
     };
 
