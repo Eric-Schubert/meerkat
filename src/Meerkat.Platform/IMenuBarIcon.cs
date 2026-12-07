@@ -24,10 +24,10 @@ public sealed record MenuBarEntry(string Title, Action? Run = null, bool IsEnabl
 }
 
 /// <summary>
-/// The icon of Meerkat in the menu bar of macOS. There it takes the place of the status bar on the screen:
-/// a click opens the panel right below it, its colour says that something broke, and a right click shows
-/// the menu. Systems whose tray is a corner of the taskbar have no such icon; the tray icon of the toolkit
-/// serves them, beside the status bar. Everything is to be called on the UI thread.
+/// The icon of Meerkat in the menu bar of macOS, in place of the tray icon of the toolkit. A click on it opens
+/// the panel right below it, as menus of the menu bar open, its colour says that something broke, and a right
+/// click shows the menu. Systems whose tray is a corner of the taskbar have no such icon; the tray icon of the
+/// toolkit serves them. Everything is to be called on the UI thread.
 /// </summary>
 public interface IMenuBarIcon : IDisposable
 {

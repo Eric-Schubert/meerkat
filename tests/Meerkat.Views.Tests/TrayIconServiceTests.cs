@@ -48,8 +48,10 @@ public sealed class TrayIconServiceTests : IDisposable
         state.SetHotkeyTexts("⌃⌥M", "Ctrl+Alt+H");
         using var icon = new FakeMenuBarIcon();
         using var tray = new TrayIconService(state, _updates.ViewModel, icon);
+        var belowIcon = 0;
         var toggles = 0;
         var exits = 0;
+        tray.PanelRequestedFromIcon += (_, _) => belowIcon++;
         tray.TogglePanelRequested += (_, _) => toggles++;
         tray.ExitRequested += (_, _) => exits++;
 
@@ -62,10 +64,10 @@ public sealed class TrayIconServiceTests : IDisposable
         Assert.Equal("Ctrl+Alt+M", icon.Entries[0].Shortcut?.ToString());
         Assert.Equal("Ctrl+Alt+H", icon.Entries[1].Shortcut?.ToString());
 
-        // A click on the icon is the panel; the entry of the menu does the same.
+        // A click on the icon opens the panel below it; the entry of the menu does what the hotkey does.
         icon.Click();
         icon.Entries[0].Run!();
-        Assert.Equal(2, toggles);
+        Assert.Equal((1, 1), (belowIcon, toggles));
         icon.Entries[^1].Run!();
         Assert.Equal(1, exits);
 

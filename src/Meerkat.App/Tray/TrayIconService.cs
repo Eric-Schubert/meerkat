@@ -10,8 +10,8 @@ using Meerkat.Platform;
 namespace Meerkat.App.Tray;
 
 /// <summary>
-/// The icon in the tray of the desktop with its menu. On macOS the menu bar holds an icon of its own
-/// instead, which a click opens the panel with and which shows the same menu on a right click.
+/// The icon in the tray of the desktop with its menu. Where the platform has an icon in the menu bar, as on
+/// macOS, that one stands in for it: a click opens the panel, and a right click shows the same menu.
 /// </summary>
 public sealed class TrayIconService : IDisposable
 {
@@ -35,7 +35,7 @@ public sealed class TrayIconService : IDisposable
     private readonly WindowIcon _lightBadgedIcon = LoadIcon("meerkat-tray-light.ico", badged: true);
     private readonly WindowIcon _darkBadgedIcon = LoadIcon("meerkat-tray-dark.ico", badged: true);
 
-    /// <param name="menuBarIcon">The icon in the menu bar of macOS, which takes the place of the tray icon; none elsewhere.</param>
+    /// <param name="menuBarIcon">The icon in the menu bar, which takes the place of the tray icon; none where the platform has none.</param>
     public TrayIconService(OverlayState state, UpdateViewModel update, IMenuBarIcon? menuBarIcon = null)
     {
         _state = state;
@@ -72,7 +72,8 @@ public sealed class TrayIconService : IDisposable
         _trayIcon.Clicked += (_, _) => TogglePanelRequested?.Invoke(this, EventArgs.Empty);
         if (_menuBarIcon is not null)
         {
-            _menuBarIcon.Clicked += (_, _) => TogglePanelRequested?.Invoke(this, EventArgs.Empty);
+            // The tray icon of the toolkit shows its menu on every click there, so it is not shown at all.
+            _menuBarIcon.Clicked += (_, _) => PanelRequestedFromIcon?.Invoke(this, EventArgs.Empty);
             _menuBarIcon.Show();
         }
         else
@@ -94,6 +95,9 @@ public sealed class TrayIconService : IDisposable
     public event EventHandler? ToggleVisibilityRequested;
 
     public event EventHandler? TogglePanelRequested;
+
+    /// <summary>The icon in the menu bar was clicked: the panel is to open below it, or to close.</summary>
+    public event EventHandler? PanelRequestedFromIcon;
 
     public event EventHandler? SettingsRequested;
 

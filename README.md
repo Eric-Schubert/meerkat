@@ -293,11 +293,10 @@ It was tried on one Mac with Apple silicon, and the build for Intel on the same 
 
 What differs from Windows:
 
-- **The menu bar** holds Meerkat in place of the status bar on the screen. A click on its icon opens
-  the panel right below it, as with the menus of macOS; a right click, or a click with the Control key,
-  shows its menu. The icon turns red while something broke, and the cards that tell what broke and
-  what to do about it hang below the icon until they are put away. Meerkat is in neither the Dock nor
-  the app switcher.
+- **The tray icon** is in the menu bar. A click on it opens the panel right below it, as menus of the
+  menu bar open; a right click, or a click with the Control key, shows its menu. The icon turns red
+  while a widget reports an error. Where the status bar is switched off, the hotkey opens the panel
+  below the icon as well. Meerkat is in neither the Dock nor the app switcher.
 - **Hiding Meerkat** is pausing it there: the icon stays, dimmed, and nothing is polled until it is
   resumed with the same hotkey or from the menu.
 - **Shortcuts** are the same, `Ctrl+Alt+…` is Control+Option, and are shown as a Mac shows them:
@@ -323,6 +322,10 @@ What differs from Windows:
 - **Updates** are not installed by Meerkat itself: fetch the source again and build it.
 - **Starting when you sign in**, a setting under *General*, writes a launch agent to
   `~/Library/LaunchAgents`; System Settings lists it under *General → Login Items*.
+- **Notifications** are those of macOS, and only come from Meerkat.app, not from a build started with
+  `dotnet run`. The first one makes macOS ask whether Meerkat may show any; without that the status
+  bar can be switched off, but nothing tells what broke. System Settings → *Notifications* →
+  *Meerkat* is where that is changed.
 - **Hiding Meerkat from screen sharing** sets the sharing type of its windows. Screen recordings and
   sharing that use ScreenCaptureKit, which macOS 15 and later prefer, may show the windows anyway.
 - **Animations** follow *Reduce motion* under *Accessibility → Display*.

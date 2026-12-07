@@ -21,10 +21,11 @@ public static class MacPlatform
         services.AddSingleton<IInstallationRecord>(_ => new NoInstallationRecord());
         services.AddSingleton<IScreenCaptureExclusion>(_ => new MacScreenCaptureExclusion());
         services.AddSingleton<IMonitorNames>(_ => new NoMonitorNames());
+        services.AddSingleton<IDesktopNotifications>(_ => new MacDesktopNotifications(MacApplication.BundlePath));
         services.AddSingleton<ISystemAnimations>(_ => new MacSystemAnimations());
         services.AddSingleton<IGlobalShortcuts>(_ => new CarbonGlobalShortcuts());
 
-        // The menu bar holds the icon, which opens the panel below it, in place of the status bar on the screen.
+        // The menu bar holds the icon, which opens the panel below it.
         services.AddSingleton<IMenuBarIcon>(_ => new MacMenuBarIcon());
 
         // One object answers both: it knows where the pointer is to let clicks through.

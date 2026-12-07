@@ -11,18 +11,34 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- macOS: Meerkat shows the notifications of macOS, so the status bar can be switched off on a Mac as
+  well.
+- macOS: a click on the icon of Meerkat in the menu bar opens the panel right below it, and a right
+  click shows the menu. Until now every click showed the menu.
+- macOS, in this fork: the icon turns red while a widget reports an error and is dimmed while Meerkat
+  is paused. Shortcuts are shown as `⌃⌥M`, the settings are a window of macOS closed with `⌘W`, and
+  the list of plugins offers those that were built for Linux, with a note where their author did not
+  try them on a Mac.
+- The status bar can be switched off, under *General* with *Show the status bar*. Meerkat keeps
+  running and the widgets keep checking: what would appear as a new card below the bar is told by a
+  desktop notification instead, and the panel opens with its hotkey or from the tray icon. Hiding
+  Meerkat stays what it was: everything gone and paused.
 - Meerkat runs on macOS, on Apple silicon and on Intel. There is no download for it yet: the app is
-  built on the Mac with `./build/Publish-MacOS.sh`, see *On macOS* in the README. On a Mac it lives
-  in the menu bar instead of in a bar on the screen: a click on its icon opens the panel right below
-  it, a right click shows its menu, the icon turns red while something broke, and the cards that say
-  what broke hang below it. Shortcuts are shown as a Mac shows them, `⌃⌥M`, and need no permission;
-  secrets are kept in the keychain, deleted notes go to the trash of the Finder, and the settings are
-  a window like any other, closed with `⌘W`.
-- On macOS the list of plugins offers those that were built for Linux, and says where their author
-  did not try them on a Mac. A plugin can name `macos` among the systems it runs on.
+  built on the Mac with `./build/Publish-MacOS.sh`, see *On macOS* in the README. Shortcuts need no
+  permission there, secrets are kept in the keychain, deleted notes go to the trash of the Finder,
+  and a plugin can name `macos` among the systems it runs on.
 
 ### Fixed
 
+- Linux: the dialog that asks for a file or a folder no longer opens behind the windows of Meerkat. It
+  is the GTK dialog now, also on KDE; where GTK 3 is not installed, the dialog of the desktop is still
+  asked.
+- Linux: KDE Plasma no longer asks at every start to set up the keyboard shortcuts. Meerkat first
+  asked for its own shortcuts only and a moment later for those of the widgets too, and Plasma
+  forgot the latter in between.
+- With more widgets than fit into one row, the tabs of the panel go on in a second row, and a third if
+  need be. Until now the ones that did not fit disappeared under the buttons of the panel and could not
+  be reached.
 - Windows of Meerkat are placed by the scale the desktop positions windows with, not by the one it
   draws with. The two are the same on Windows and Linux, so nothing changes there.
 

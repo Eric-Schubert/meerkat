@@ -7,6 +7,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- A block is called as AppKit calls it, through a pointer to a function. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The tests call what is marked as being for macOS, and say themselves where they do not run. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
