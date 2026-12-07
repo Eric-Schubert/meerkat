@@ -569,11 +569,29 @@ public sealed class OverlayShell(
         }
     }
 
-    private void UpdateMenuBarIcon() => menuBarIcon?.SetState(
-        !state.IsVisible ? MenuBarIconState.Paused : statusBar.Alerts.Count > 0 ? MenuBarIconState.Error : MenuBarIconState.Normal,
-        !state.IsVisible
-            ? "Meerkat is paused"
-            : string.Join("\n", ["Meerkat", .. statusBar.Alerts.Select(alert => alert.Title)]));
+    // The icon tells what the chips of the bar tell: a card that was put away is gone, but its chip keeps
+    // its colour for as long as the widget reports the error, and so does the icon.
+    private void UpdateMenuBarIcon()
+    {
+        if (menuBarIcon is null)
+        {
+            return;
+        }
+
+        if (!state.IsVisible)
+        {
+            menuBarIcon.SetState(MenuBarIconState.Paused, "Meerkat is paused");
+            return;
+        }
+
+        var broken = statusBar.Alerts.Select(alert => alert.Title)
+            .Concat(statusBar.Chips.Where(chip => chip.Severity == WidgetSeverity.Error).Select(chip => $"{chip.Label} {chip.Summary}".Trim()))
+            .Distinct()
+            .ToList();
+        menuBarIcon.SetState(
+            broken.Count > 0 ? MenuBarIconState.Error : MenuBarIconState.Normal,
+            string.Join("\n", ["Meerkat", .. broken]));
+    }
 
     /// <summary>
     /// Shows the status bar on the screen. Where the menu bar holds the icon of Meerkat, as on macOS, the
