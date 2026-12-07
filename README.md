@@ -293,9 +293,23 @@ It was tried on one Mac with Apple silicon, and the build for Intel on the same 
 
 What differs from Windows:
 
-- **The tray icon** is in the menu bar, and Meerkat is in neither the Dock nor the app switcher.
-- **Shortcuts** are the same, `Ctrl+Alt+…` is Control+Option. They are hotkeys of the system and need
-  no permission under *Privacy & Security*. A shortcut written with `Win` means the Command key.
+- **The menu bar** holds Meerkat in place of the status bar on the screen. A click on its icon opens
+  the panel right below it, as with the menus of macOS; a right click, or a click with the Control key,
+  shows its menu. The icon turns red while something broke, and the cards that tell what broke and
+  what to do about it hang below the icon until they are put away. Meerkat is in neither the Dock nor
+  the app switcher.
+- **Hiding Meerkat** is pausing it there: the icon stays, dimmed, and nothing is polled until it is
+  resumed with the same hotkey or from the menu.
+- **Shortcuts** are the same, `Ctrl+Alt+…` is Control+Option, and are shown as a Mac shows them:
+  `⌃⌥M`. They are hotkeys of the system and need no permission under *Privacy & Security*. In the
+  settings file they are written as on every system, where `Win` means the Command key.
+- **In the panel** `⌘W` closes it and `⌘,` opens the settings, which are a window like any other on
+  a Mac: with the three buttons of macOS, resized at every edge, closed with `⌘W`. In the notes,
+  `⌘N`, `⌘↩` and `⌘⌫` do what `Ctrl+N`, `Ctrl+Enter` and `Del` do elsewhere.
+- **Plugins** built for Linux can be installed from the list: a plugin is .NET and mostly asks for
+  what every Unix has. The list says so where the author did not try it on a Mac. A plugin that
+  checks for Linux itself, as *Moonlight* and *Wake-on-LAN* do, says that it needs Linux and does
+  nothing; a plugin that is for Windows alone is not offered.
 - **Docker** is the `docker` of the computer itself, from Docker Desktop, OrbStack, Colima or Rancher
   Desktop. Meerkat also finds it, and `trivy`, in the folders of Homebrew and of these apps when it was
   started from the Finder, which does not hand on the PATH of your shell.

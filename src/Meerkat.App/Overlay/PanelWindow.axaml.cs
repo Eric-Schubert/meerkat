@@ -361,12 +361,23 @@ public partial class PanelWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!e.Handled && e.Key == Key.Escape)
+        var isCommand = OperatingSystem.IsMacOS() && e.KeyModifiers == KeyModifiers.Meta;
+        if (!e.Handled && (e.Key == Key.Escape || (isCommand && e.Key == Key.W)))
         {
             e.Handled = true;
             Dismissed?.Invoke(this, EventArgs.Empty);
         }
+        else if (!e.Handled && isCommand && IsComma(e) && _viewModel?.OpenSettingsCommand is { } openSettings)
+        {
+            // What opens the settings of every app on a Mac.
+            e.Handled = true;
+            openSettings.Execute(null);
+        }
     }
+
+    // By what the key types, by its name and by its place: with the Command key held, a layout tells only some of them.
+    private static bool IsComma(KeyEventArgs e) =>
+        e.Key == Key.OemComma || e.KeySymbol == "," || e.PhysicalKey == PhysicalKey.Comma;
 
     private void Collapse()
     {
