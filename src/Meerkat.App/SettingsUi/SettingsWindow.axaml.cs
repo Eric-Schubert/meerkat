@@ -81,8 +81,8 @@ public partial class SettingsWindow : Window
         // Measured against the screen: the edge that is dragged moves with the window.
         var moved = ScreenPoint(e) - _resizeStartCursor;
         Resize(
-            ReferenceEquals(_resizeGrip, ResizeBottom) ? _resizeStartSize.Width : _resizeStartSize.Width + (moved.X / RenderScaling),
-            ReferenceEquals(_resizeGrip, ResizeRight) ? _resizeStartSize.Height : _resizeStartSize.Height + (moved.Y / RenderScaling));
+            ReferenceEquals(_resizeGrip, ResizeBottom) ? _resizeStartSize.Width : _resizeStartSize.Width + (moved.X / DesktopScaling),
+            ReferenceEquals(_resizeGrip, ResizeRight) ? _resizeStartSize.Height : _resizeStartSize.Height + (moved.Y / DesktopScaling));
     }
 
     // Also reached when the drag is cut short, for example by switching to another window.

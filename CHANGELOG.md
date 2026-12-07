@@ -27,6 +27,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - With more widgets than fit into one row, the tabs of the panel go on in a second row, and a third if
   need be. Until now the ones that did not fit disappeared under the buttons of the panel and could not
   be reached.
+- Windows of Meerkat are placed by the scale the desktop positions windows with, not by the one it
+  draws with. The two are the same on Windows and Linux, so nothing changes there.
 
 ## [2.4.1] - 2026-12-06
 

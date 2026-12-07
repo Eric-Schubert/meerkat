@@ -190,7 +190,7 @@ public partial class StatusBarWindow : Window
             return;
         }
 
-        var placement = StatusBarPlacement.Compute(_positionX, _positionY, ScreenGeometry.ToUnits(workingArea, RenderScaling), bar);
+        var placement = StatusBarPlacement.Compute(_positionX, _positionY, ScreenGeometry.ToUnits(workingArea, DesktopScaling), bar);
         var horizontal = placement.GrowsLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         Bar.HorizontalAlignment = horizontal;
         CardsPanel.HorizontalAlignment = horizontal;
@@ -201,7 +201,7 @@ public partial class StatusBarWindow : Window
         DockPanel.SetDock(CardsPanel, dock);
         CardsPanel.Margin = placement.GrowsUp ? new Thickness(0, -CardGap, 0, CardGap) : default;
 
-        var position = ScreenGeometry.PlaceStatusBar(_positionX, _positionY, workingArea, RenderScaling, Group.Bounds.Size, bar);
+        var position = ScreenGeometry.PlaceStatusBar(_positionX, _positionY, workingArea, DesktopScaling, Group.Bounds.Size, bar);
         if (Position != position)
         {
             Position = position;
@@ -347,7 +347,7 @@ public partial class StatusBarWindow : Window
         e.Handled = true;
         e.Pointer.Capture(Grip);
         _dragStartCursor = GetCursor(e);
-        _dragStartBar = ScreenGeometry.BarTopLeft(_positionX, _positionY, ScreenGeometry.ToUnits(workingArea, RenderScaling), Bar.Bounds.Size);
+        _dragStartBar = ScreenGeometry.BarTopLeft(_positionX, _positionY, ScreenGeometry.ToUnits(workingArea, DesktopScaling), Bar.Bounds.Size);
         _hasMoved = false;
     }
 
@@ -359,7 +359,7 @@ public partial class StatusBarWindow : Window
         }
 
         var cursor = GetCursor(e);
-        var offset = new Point((cursor.X - start.X) / RenderScaling, (cursor.Y - start.Y) / RenderScaling);
+        var offset = new Point((cursor.X - start.X) / DesktopScaling, (cursor.Y - start.Y) / DesktopScaling);
         if (offset == default && !_hasMoved)
         {
             return;
@@ -368,7 +368,7 @@ public partial class StatusBarWindow : Window
         _hasMoved = true;
         (_positionX, _positionY) = StatusBarPlacement.FromBarPosition(
             _dragStartBar + offset,
-            ScreenGeometry.ToUnits(workingArea, RenderScaling),
+            ScreenGeometry.ToUnits(workingArea, DesktopScaling),
             Bar.Bounds.Size);
         ApplyPlacement();
     }
