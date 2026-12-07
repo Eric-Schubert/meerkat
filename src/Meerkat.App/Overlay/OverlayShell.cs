@@ -353,7 +353,7 @@ public sealed class OverlayShell(
                 return null;
             case RemoteCommand.Status:
                 PixelRect? bar = _statusBarWindow is { } window
-                    ? new PixelRect(window.Position, PixelSize.FromSize(window.ClientSize, window.RenderScaling))
+                    ? new PixelRect(window.Position, PixelSize.FromSize(window.ClientSize, window.DesktopScaling))
                     : null;
                 return ShellStatus.Describe(
                     state.IsVisible,

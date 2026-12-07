@@ -9,6 +9,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows of Meerkat are placed by the scale the desktop positions windows with, not by the one it
+  draws with. The two are the same on Windows and Linux, so nothing changes there.
+
 ## [2.4.1] - 2026-12-06
 
 ### Changed

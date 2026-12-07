@@ -181,8 +181,8 @@ public partial class PanelWindow : Window
 
         // The size is in units of the monitor the window is on, so the window goes there first.
         Position = window.Position;
-        Width = ScreenGeometry.ExactUnits(window.Width, RenderScaling);
-        Height = ScreenGeometry.ExactUnits(window.Height, RenderScaling);
+        Width = ScreenGeometry.ExactUnits(window.Width, DesktopScaling);
+        Height = ScreenGeometry.ExactUnits(window.Height, DesktopScaling);
         Position = window.Position;
 
         _bar = placement.Bar.Translate(-(Vector)placement.Window.TopLeft);
@@ -692,7 +692,7 @@ public partial class PanelWindow : Window
         // The corner being dragged moves with the window, so the drag is measured against the screen
         // instead of the window; that keeps the corner under the pointer.
         var cursor = ScreenPoint(e);
-        var moved = new Vector((cursor.X - _resizeStartCursor.X) / RenderScaling, (cursor.Y - _resizeStartCursor.Y) / RenderScaling);
+        var moved = new Vector((cursor.X - _resizeStartCursor.X) / DesktopScaling, (cursor.Y - _resizeStartCursor.Y) / DesktopScaling);
         var wider = _side switch
         {
             PanelGrowth.Left => -moved.X,
