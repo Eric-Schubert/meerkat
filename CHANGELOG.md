@@ -17,6 +17,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - Linux: KDE Plasma no longer asks at every start to set up the keyboard shortcuts. Meerkat first
   asked for its own shortcuts only and a moment later for those of the widgets too, and Plasma
   forgot the latter in between.
+- With more widgets than fit into one row, the tabs of the panel go on in a second row, and a third if
+  need be. Until now the ones that did not fit disappeared under the buttons of the panel and could not
+  be reached.
 
 ## [2.4.1] - 2026-12-06
 
