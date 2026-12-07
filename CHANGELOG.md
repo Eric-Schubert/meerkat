@@ -22,12 +22,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - Meerkat runs on macOS, on Apple silicon and on Intel. There is no download for it yet: the app is
   built on the Mac with `./build/Publish-MacOS.sh`, see *On macOS* in the README. Shortcuts need no
   permission there, secrets are kept in the keychain, deleted notes go to the trash of the Finder,
-  and a plugin can name `macos` among the systems it runs on.
+  and a plugin can name `macos` among the systems it runs on. Hiding Meerkat from screen sharing is
+  not offered on a Mac, as macOS no longer keeps windows out of what is shared.
 - Notes: a list keeps its levels. An item that is indented further than the one above it is shown one
   level in, up to four levels. While editing, `Tab` moves a list item one level in and `Shift+Tab` one
   out; elsewhere they go to the next and the previous block as before.
-  and a plugin can name `macos` among the systems it runs on. Hiding Meerkat from screen sharing is
-  not offered on a Mac, as macOS no longer keeps windows out of what is shared.
 
 ### Fixed
 
