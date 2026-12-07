@@ -49,7 +49,8 @@ public sealed class OverlayShell(
     ISystemAnimations animations,
     IDesktopNotifications notifications,
     IAppPaths paths,
-    ErrorLog errorLog)
+    ErrorLog errorLog,
+    IMenuBarIcon? menuBarIcon = null)
 {
     // The shortcuts of the shell. Those of a widget are named by their key in the settings, which holds a slash.
     private const string TogglePanelShortcut = "toggle-panel";
@@ -78,6 +79,9 @@ public sealed class OverlayShell(
     private bool _isExiting;
     private Dictionary<string, Action> _shortcutHandlers = [];
     private int _shortcutsVersion;
+
+    // The panel was opened by a click on the icon in the menu bar, and hangs below it until it is closed.
+    private bool _panelBelowIcon;
 
     public async Task StartAsync()
     {
@@ -111,6 +115,7 @@ public sealed class OverlayShell(
         panel.SettingsRequested += (_, _) => OpenSettings();
         tray.ToggleVisibilityRequested += (_, _) => ToggleVisibility();
         tray.TogglePanelRequested += (_, _) => TogglePanel();
+        tray.PanelRequestedFromIcon += (_, _) => TogglePanelBelowIcon();
         tray.SettingsRequested += (_, _) => OpenSettings();
         tray.ExitRequested += async (_, _) => await ExitAsync(restart: false);
         commands.SettingsRequested += (_, _) => OpenSettings();
@@ -429,6 +434,8 @@ public sealed class OverlayShell(
 
     private void TogglePanel() => SetPanelOpen(!state.IsPanelOpen);
 
+    private void TogglePanelBelowIcon() => SetPanelOpen(!state.IsPanelOpen, belowIcon: true);
+
     /// <summary>Opens the search for what the widgets offer to do, above whatever the user works in.</summary>
     private void OpenActionSearch()
     {
@@ -579,7 +586,8 @@ public sealed class OverlayShell(
         SetPanelOpen(true);
     }
 
-    private void SetPanelOpen(bool isOpen, bool animated = true)
+    /// <param name="belowIcon">The panel opens below the icon in the menu bar, as it was clicked.</param>
+    private void SetPanelOpen(bool isOpen, bool animated = true, bool belowIcon = false)
     {
         if (_panelWindow is null || state.IsPanelOpen == isOpen)
         {
@@ -590,6 +598,7 @@ public sealed class OverlayShell(
         state.SetPanelOpen(isOpen);
         if (isOpen)
         {
+            _panelBelowIcon = belowIcon;
             PlacePanel();
             _panelWindow.Open();
 
@@ -1151,8 +1160,23 @@ public sealed class OverlayShell(
             return;
         }
 
-        var monitor = ResolveMonitor();
         var current = settings.Current;
+
+        // Below the icon in the menu bar where it was clicked, and also where no bar is shown to grow out of.
+        if ((_panelBelowIcon || !ShowsStatusBar) && menuBarIcon?.Bounds is { } icon)
+        {
+            var screen = MonitorLocator.At(GetScreens(), new PixelPoint(icon.X + (icon.Width / 2), icon.Y + (icon.Height / 2)), current.Monitor);
+            var area = screen.WorkingArea;
+            var belowIcon = PanelPlacement.Compute(
+                new Rect((icon.X - area.X) / screen.Scaling, 0, icon.Width / screen.Scaling, icon.Height / screen.Scaling),
+                ScreenGeometry.ToUnits(area, screen.Scaling),
+                new Size(current.EffectivePanelWidth, current.EffectivePanelHeight),
+                OverlaySettings.MinimumPanelHeight);
+            _panelWindow.Place(belowIcon, area, screen.Scaling);
+            return;
+        }
+
+        var monitor = ResolveMonitor();
 
         // A bar that was never shown has no size yet; the panel then grows out of one of the usual size.
         var bar = _statusBarWindow.BarSize is { Width: > 0 } size ? size : FallbackBarSize;

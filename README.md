@@ -293,7 +293,10 @@ It was tried on one Mac with Apple silicon, and the build for Intel on the same 
 
 What differs from Windows:
 
-- **The tray icon** is in the menu bar, and Meerkat is in neither the Dock nor the app switcher.
+- **The tray icon** is in the menu bar. A click on it opens the panel right below it, as menus of the
+  menu bar open; a right click, or a click with the Control key, shows its menu. Where the status
+  bar is switched off, the hotkey opens the panel there as well. Meerkat is in neither the Dock nor
+  the app switcher.
 - **Shortcuts** are the same, `Ctrl+Alt+…` is Control+Option. They are hotkeys of the system and need
   no permission under *Privacy & Security*. A shortcut written with `Win` means the Command key.
 - **Docker** is the `docker` of the computer itself, from Docker Desktop, OrbStack, Colima or Rancher

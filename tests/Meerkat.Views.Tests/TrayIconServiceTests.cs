@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Meerkat.App.Overlay;
 using Meerkat.App.Tray;
+using Meerkat.Platform;
 using Meerkat.Tests.App;
 using SkiaSharp;
 
@@ -39,6 +40,31 @@ public sealed class TrayIconServiceTests : IDisposable
         Assert.True(tray.ShowsBadge);
     });
 
+    [Fact]
+    public Task MenuBarIcon_TakesThePlaceOfTheTrayIcon_WithTheSameMenu() => Headless.Run(() =>
+    {
+        var state = new OverlayState();
+        using var icon = new FakeMenuBarIcon();
+        using var tray = new TrayIconService(state, _updates.ViewModel, icon);
+        var belowIcon = 0;
+        var toggles = 0;
+        tray.PanelRequestedFromIcon += (_, _) => belowIcon++;
+        tray.TogglePanelRequested += (_, _) => toggles++;
+
+        Assert.True(icon.IsShown);
+        Assert.Equal(Shown(tray), icon.Entries.Where(entry => !entry.IsSeparator).Select(entry => entry.Title));
+        Assert.Equal(Separators(tray), icon.Entries.Count(entry => entry.IsSeparator));
+
+        // A click on the icon opens the panel below it; the entry of the menu does what it does elsewhere.
+        icon.Click();
+        icon.Entries.Single(entry => entry.Title.StartsWith("Open panel", StringComparison.Ordinal)).Run!();
+        Assert.Equal((1, 1), (belowIcon, toggles));
+
+        // The menu follows the state, as that of the tray icon does.
+        state.SetPanelOpen(true);
+        Assert.Contains(icon.Entries, entry => entry.Title.StartsWith("Close panel", StringComparison.Ordinal));
+    });
+
     [Theory]
     [InlineData("meerkat-tray-light.ico")]
     [InlineData("meerkat-tray-dark.ico")]
@@ -65,4 +91,23 @@ public sealed class TrayIconServiceTests : IDisposable
 
     private static int Separators(TrayIconService tray) =>
         tray.Menu.Items.OfType<NativeMenuItemSeparator>().Count(separator => separator.IsVisible);
+
+    private sealed class FakeMenuBarIcon : IMenuBarIcon
+    {
+        public event EventHandler? Clicked;
+
+        public bool IsShown { get; private set; }
+
+        public IReadOnlyList<MenuBarEntry> Entries { get; private set; } = [];
+
+        public PixelRectangle? Bounds => IsShown ? new PixelRectangle(1500, 0, 24, 24) : null;
+
+        public void Click() => Clicked?.Invoke(this, EventArgs.Empty);
+
+        public void Show() => IsShown = true;
+
+        public void SetMenu(IReadOnlyList<MenuBarEntry> entries) => Entries = entries;
+
+        public void Dispose() => IsShown = false;
+    }
 }
