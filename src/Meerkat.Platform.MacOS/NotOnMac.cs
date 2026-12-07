@@ -26,18 +26,6 @@ internal sealed class NoInstallationRecord : IInstallationRecord
 }
 
 /// <summary>
-/// Notifications of macOS are not asked for yet. Without them the status bar cannot be switched off,
-/// and stays, as it does on Linux where there is no session bus.
-/// </summary>
-internal sealed class NoDesktopNotifications : IDesktopNotifications
-{
-    public bool IsSupported => false;
-
-    public Task ShowAsync(string title, string message, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Meerkat does not show notifications on macOS yet.");
-}
-
-/// <summary>
 /// The sharing type of a window would ask macOS to leave it out of what is captured. Since macOS 15 screen
 /// sharing and recordings through ScreenCaptureKit show such windows anyway, and notes can hold private
 /// things, so the setting is not offered until it is known to work.

@@ -21,7 +21,7 @@ public static class MacPlatform
         services.AddSingleton<IInstallationRecord>(_ => new NoInstallationRecord());
         services.AddSingleton<IScreenCaptureExclusion>(_ => new NoScreenCaptureExclusion());
         services.AddSingleton<IMonitorNames>(_ => new NoMonitorNames());
-        services.AddSingleton<IDesktopNotifications>(_ => new NoDesktopNotifications());
+        services.AddSingleton<IDesktopNotifications>(_ => new MacDesktopNotifications(MacApplication.BundlePath));
         services.AddSingleton<ISystemAnimations>(_ => new MacSystemAnimations());
         services.AddSingleton<IGlobalShortcuts>(_ => new CarbonGlobalShortcuts());
 

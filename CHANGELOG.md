@@ -11,6 +11,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- macOS: Meerkat shows the notifications of macOS, so the status bar can be switched off on a Mac as
+  well.
 - The status bar can be switched off, under *General* with *Show the status bar*. Meerkat keeps
   running and the widgets keep checking: what would appear as a new card below the bar is told by a
   desktop notification instead, and the panel opens with its hotkey or from the tray icon. Hiding
