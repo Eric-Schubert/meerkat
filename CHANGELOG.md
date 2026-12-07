@@ -9,6 +9,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- The groundwork for desktop notifications on Windows and Linux: Meerkat can now have the system show
+  one. Nothing sends one yet.
+
 ### Fixed
 
 - Linux: the dialog that asks for a file or a folder no longer opens behind the windows of Meerkat. It
