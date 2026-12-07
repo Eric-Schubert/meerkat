@@ -104,11 +104,6 @@ public static class Program
             // Meerkat lives in the menu bar and on the screen, not in the Dock or the app switcher.
             builder = builder.With(new MacOSPlatformOptions { ShowInDock = false });
         }
-        else if (OperatingSystem.IsMacOS())
-        {
-            // Meerkat lives in the menu bar and on the screen, not in the Dock or the app switcher.
-            builder = builder.With(new MacOSPlatformOptions { ShowInDock = false });
-        }
 
         return builder.StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
     }
