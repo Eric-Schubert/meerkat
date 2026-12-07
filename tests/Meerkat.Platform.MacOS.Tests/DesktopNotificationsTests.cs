@@ -24,8 +24,9 @@ public sealed class DesktopNotificationsTests
         Assert.True(notifications.IsSupported);
     }
 
-    // What the framework hands back comes through the block to what the call belongs to.
-    [Fact]
+    // What the framework hands back comes through the block to what the call belongs to. A block needs the
+    // runtime of macOS, whose class it names.
+    [OnMacOSFact]
     public unsafe void ABlock_CallsItsFunction_WithWhatItWasMadeFor()
     {
         var answer = new StrongBox<bool>();
