@@ -5,7 +5,8 @@ namespace Meerkat.Platform.MacOS.Tests;
 
 public sealed class MacPlatformTests
 {
-    // The shell asks for each of these when it starts; one that is missing ends the start.
+    // The shell asks for each of these when it starts; one that is missing ends the start. The icon in the
+    // menu bar, which is optional elsewhere, is part of it here.
     [Fact]
     public void MacOS_AnswersEveryInterfaceOfThePlatform()
     {
