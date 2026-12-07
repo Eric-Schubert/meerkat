@@ -21,11 +21,13 @@ public sealed class MacPlatformTests
     }
 
     [Fact]
-    public void WhatMacOSCannotDo_SaysSoTheWayItsInterfaceHasIt()
+    public async Task WhatMacOSCannotDo_SaysSoTheWayItsInterfaceHasIt()
     {
         Assert.False(new NoUpdateInstaller().IsSupported);
         Assert.Throws<NotSupportedException>(() => new NoUpdateInstaller().Install("/tmp/Meerkat"));
         Assert.False(new NoInstallationRecord().Refresh(new SemanticVersion(2, 4, 1)));
         Assert.Null(new NoMonitorNames().NameAt(new PixelRectangle(0, 0, 100, 100)));
+        Assert.False(new NoDesktopNotifications().IsSupported);
+        await Assert.ThrowsAsync<NotSupportedException>(() => new NoDesktopNotifications().ShowAsync("Title", "Message"));
     }
 }

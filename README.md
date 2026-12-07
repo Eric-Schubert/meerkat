@@ -309,6 +309,8 @@ What differs from Windows:
 - **Updates** are not installed by Meerkat itself: fetch the source again and build it.
 - **Starting when you sign in**, a setting under *General*, writes a launch agent to
   `~/Library/LaunchAgents`; System Settings lists it under *General → Login Items*.
+- **Switching the status bar off** is not offered: Meerkat shows no notifications on macOS yet, and
+  without them nothing would tell what broke.
 - **Hiding Meerkat from screen sharing** sets the sharing type of its windows. Screen recordings and
   sharing that use ScreenCaptureKit, which macOS 15 and later prefer, may show the windows anyway.
 - **Animations** follow *Reduce motion* under *Accessibility → Display*.
