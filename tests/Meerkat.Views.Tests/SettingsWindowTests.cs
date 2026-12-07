@@ -162,6 +162,92 @@ public sealed class SettingsWindowTests : IDisposable
     });
 
     [Fact]
+    public Task PluginsPage_TakesAListOfOnesOwn_AndLetsItGoAgain() => Headless.Run(() =>
+    {
+        var chosen = new List<Meerkat.App.Plugins.PluginListChoice>();
+        var registry = new PluginRegistryViewModel(
+            new ListSource(), [], "windows", 2, _ => { }, choose: chosen.Add, wait: (_, _) => Task.CompletedTask);
+        var (window, viewModel) = Show(registry: registry);
+        viewModel.SelectPlugins();
+        Headless.Settle(window);
+
+        // The lists take no room on the page until they are asked for.
+        var texts = Texts(window);
+        Assert.Contains("from Meerkat plugin list", texts);
+        Assert.Contains("· not read yet", texts);
+        Assert.DoesNotContain("Plugin lists", texts);
+        Assert.Empty(window.Visible<TextBox>());
+
+        window.Click(window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("PluginListsButton")!);
+        Assert.True(registry.ShowsLists);
+        var lists = window.FindControl<Avalonia.Controls.Primitives.Popup>("PluginListsPopup")!.Child!;
+        List<string?> Shown() => [.. lists.Visible<TextBlock>().Select(text => text.Text)];
+        Button Link(string content) => lists.Visible<Button>().Single(button => button.Content as string == content);
+
+        texts = Shown();
+        Picture(window, "lists-closed");
+        Assert.Contains("Plugin lists", texts);
+        Assert.Contains("Meerkat plugin list", texts);
+        Assert.Contains("dominique-boerner.github.io/meerkat/registry/PluginList.xml", texts);
+        Assert.Contains("Add list", texts);
+        Assert.DoesNotContain("not reviewed", texts);
+        Assert.Empty(lists.Visible<TextBox>());
+        Assert.DoesNotContain("Remove", lists.Visible<Button>().Select(button => button.Content as string));
+
+        // The field is there once it is asked for, with the cursor in it.
+        Headless.Click(window, window.FindControl<Button>("StartAddPluginList")!);
+        Headless.Settle(window);
+        var field = Assert.Single(lists.Visible<TextBox>());
+        Assert.True(field.IsFocused);
+        Assert.Contains("Plugins from your own lists are not reviewed by Meerkat. Only add lists you trust.", Shown());
+        Assert.False(window.FindControl<Button>("AddPluginList")!.IsEffectivelyEnabled);
+        Picture(window, "lists-open");
+
+        field.Text = "git.acme.example";
+        Headless.Settle(window);
+        Assert.Contains("The address of a list starts with https://.", Shown());
+        Assert.False(window.FindControl<Button>("AddPluginList")!.IsEffectivelyEnabled);
+
+        field.Text = "https://git.acme.example/plugins/PluginList.xml";
+        Headless.Settle(window);
+        texts = Shown();
+        Picture(window, "lists-found");
+        Assert.Contains("git.acme.example", texts);
+        Assert.Contains("· 2 plugins", texts);
+        Assert.DoesNotContain("The address of a list starts with https://.", texts);
+        Assert.True(window.FindControl<Button>("AddPluginList")!.IsEffectivelyEnabled);
+        Assert.Empty(chosen);
+
+        // Enter adds what was found.
+        window.Press(Key.Enter);
+        Headless.Settle(window);
+
+        texts = Shown();
+        Picture(window, "lists-added");
+        Assert.Equal(["https://git.acme.example/plugins/PluginList.xml"], Assert.Single(chosen).Further);
+        Assert.Contains("git.acme.example/plugins/PluginList.xml · 2 plugins", texts);
+        Assert.Contains("not reviewed", texts);
+        Assert.Contains("just now", texts);
+        Assert.Contains("Add list", texts);
+        Assert.Empty(lists.Visible<TextBox>());
+        Assert.Contains("from 2 lists", Texts(window));
+        Assert.Contains("by Acme · from git.acme.example", Texts(window));
+
+        // A list is switched off where it stands, and one that was added can go again.
+        Headless.Click(window, lists.Visible<CheckBox>().First());
+        Assert.False(chosen[^1].UsePublic);
+        Assert.Contains("from git.acme.example", Texts(window));
+
+        Headless.Click(window, Link("Remove"));
+        Headless.Settle(window);
+
+        Assert.Empty(chosen[^1].Further);
+        Assert.DoesNotContain("not reviewed", Shown());
+        Assert.Contains("from no list", Texts(window));
+        window.Close();
+    });
+
+    [Fact]
     public Task PluginsPage_ListsWhatOthersBuilt_OnceItIsAskedFor() => Headless.Run(() =>
     {
         var source = new ListSource();
@@ -183,7 +269,8 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.Contains("INSTALLED", texts);
         Assert.Contains("No plugin is installed.", texts);
         Assert.Contains("AVAILABLE", texts);
-        Assert.Contains("from the Meerkat plugin list · not read yet", texts);
+        Assert.Contains("from Meerkat plugin list", texts);
+        Assert.Contains("· not read yet", texts);
         Assert.Contains("Plugins run with your permissions. Only install plugins you trust.", texts);
         Assert.DoesNotContain("Changes are applied immediately", texts);
         Assert.DoesNotContain("Deploys", texts);
@@ -197,7 +284,7 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.Equal(1, source.Asked);
         texts = Texts(window);
         Picture(window, "available");
-        Assert.Contains("from the Meerkat plugin list · updated just now", texts);
+        Assert.Contains("· updated just now", texts);
         Assert.Contains("Reload", texts);
         Assert.Contains("Deploys", texts);
         Assert.Contains("by Acme", texts);
@@ -217,7 +304,7 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.Equal([new Uri("https://example.org/acme/deploys")], opened);
 
         // The search leaves the cards that have what was typed.
-        var search = window.Visible<TextBox>().Single();
+        var search = window.FindControl<TextBox>("PluginSearch")!;
         search.Focus();
         Headless.Settle(window);
         window.Type("printer");
@@ -638,7 +725,7 @@ public sealed class SettingsWindowTests : IDisposable
         /// <summary>What the first entry says on top: its version and what to fetch.</summary>
         public string Download { get; init; } = string.Empty;
 
-        public Task<string> ReadAsync(CancellationToken cancellationToken)
+        public Task<string> ReadAsync(Uri address, CancellationToken cancellationToken)
         {
             Asked++;
             return Task.FromResult(
