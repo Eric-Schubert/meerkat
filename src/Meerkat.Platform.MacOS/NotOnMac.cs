@@ -25,18 +25,6 @@ internal sealed class NoInstallationRecord : IInstallationRecord
     public bool Refresh(SemanticVersion runningVersion) => false;
 }
 
-/// <summary>
-/// Notifications of macOS are not asked for yet. Without them the status bar cannot be switched off,
-/// and stays, as it does on Linux where there is no session bus.
-/// </summary>
-internal sealed class NoDesktopNotifications : IDesktopNotifications
-{
-    public bool IsSupported => false;
-
-    public Task ShowAsync(string title, string message, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Meerkat does not show notifications on macOS yet.");
-}
-
 /// <summary>A monitor goes by the name the toolkit has for it, which is the one System Settings shows.</summary>
 internal sealed class NoMonitorNames : IMonitorNames
 {
