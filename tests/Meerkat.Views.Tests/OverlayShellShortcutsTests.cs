@@ -117,6 +117,7 @@ public sealed class OverlayShellShortcutsTests : IDisposable
             new NoSystem(),
             new NoSystem(),
             new FakeSystemAnimations { AreEnabled = false },
+            new NoSystem(),
             paths,
             errorLog);
     }
@@ -163,7 +164,7 @@ public sealed class OverlayShellShortcutsTests : IDisposable
     }
 
     // What the shell asks of the system besides, none of which matters here.
-    private sealed class NoSystem : IAutostart, IScreenCaptureExclusion, IMonitorNames, IPointerPosition
+    private sealed class NoSystem : IAutostart, IScreenCaptureExclusion, IMonitorNames, IPointerPosition, IDesktopNotifications
     {
         public bool IsEnabled => false;
 
@@ -176,6 +177,8 @@ public sealed class OverlayShellShortcutsTests : IDisposable
         }
 
         public string? NameAt(PixelRectangle bounds) => null;
+
+        public Task ShowAsync(string title, string message, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class FakePaths(string directory) : IAppPaths
