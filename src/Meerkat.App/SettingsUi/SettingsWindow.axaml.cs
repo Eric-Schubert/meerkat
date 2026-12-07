@@ -60,8 +60,7 @@ public partial class SettingsWindow : Window
             grip.IsVisible = false;
         }
 
-        // There is no bar on the screen there: the icon in the menu bar stands for it, and stays when Meerkat rests.
-        StatusBarHeading.Text = "PANEL AND CARDS";
+        // The icon in the menu bar stays when Meerkat rests, so hiding it is pausing it.
         VisibilityHotkeyLabel.Text = "Pause/resume Meerkat";
 
         // The system resizes the window; the size it is closed with is the one to remember.
