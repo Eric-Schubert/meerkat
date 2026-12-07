@@ -4,6 +4,7 @@ using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Controls;
 using Meerkat.Platform.Linux;
+using Meerkat.Platform.MacOS;
 using Meerkat.Platform.Remote;
 using Meerkat.Platform.Windows;
 using Meerkat.Ssh;
@@ -42,6 +43,13 @@ public static class Program
         {
             addPlatform = AddLinux;
             controlSocket = new LinuxAppPaths().ControlSocket;
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            // Started from the Finder or at sign-in, the program would not find what a terminal finds.
+            MacPlatform.CompleteSearchPath();
+            addPlatform = AddMacOS;
+            controlSocket = new MacAppPaths().ControlSocket;
         }
         else
         {
@@ -91,6 +99,11 @@ public static class Program
         {
             builder = builder.With(X11Options(NativeLibrary.TryLoad("libgtk-3.so.0", out _)));
         }
+        else if (OperatingSystem.IsMacOS())
+        {
+            // Meerkat lives in the menu bar and on the screen, not in the Dock or the app switcher.
+            builder = builder.With(new MacOSPlatformOptions { ShowInDock = false });
+        }
 
         return builder.StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
     }
@@ -112,4 +125,7 @@ public static class Program
 
     [SupportedOSPlatform("linux")]
     private static void AddLinux(IServiceCollection services) => services.AddLinuxPlatform();
+
+    [SupportedOSPlatform("macos")]
+    private static void AddMacOS(IServiceCollection services) => services.AddMacPlatform();
 }

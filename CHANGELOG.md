@@ -15,6 +15,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
   running and the widgets keep checking: what would appear as a new card below the bar is told by a
   desktop notification instead, and the panel opens with its hotkey or from the tray icon. Hiding
   Meerkat stays what it was: everything gone and paused.
+- Meerkat runs on macOS, on Apple silicon and on Intel. There is no download for it yet: the app is
+  built on the Mac with `./build/Publish-MacOS.sh`, see *On macOS* in the README. Shortcuts need no
+  permission there, secrets are kept in the keychain, deleted notes go to the trash of the Finder,
+  and a plugin can name `macos` among the systems it runs on.
 
 ### Fixed
 
