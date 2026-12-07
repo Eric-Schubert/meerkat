@@ -27,5 +27,6 @@ public sealed class MacPlatformTests
         Assert.Throws<NotSupportedException>(() => new NoUpdateInstaller().Install("/tmp/Meerkat"));
         Assert.False(new NoInstallationRecord().Refresh(new SemanticVersion(2, 4, 1)));
         Assert.Null(new NoMonitorNames().NameAt(new PixelRectangle(0, 0, 100, 100)));
+        Assert.False(new NoScreenCaptureExclusion().IsSupported);
     }
 }

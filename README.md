@@ -313,8 +313,8 @@ What differs from Windows:
   `dotnet run`. The first one makes macOS ask whether Meerkat may show any; without that the status
   bar can be switched off, but nothing tells what broke. System Settings → *Notifications* →
   *Meerkat* is where that is changed.
-- **Hiding Meerkat from screen sharing** sets the sharing type of its windows. Screen recordings and
-  sharing that use ScreenCaptureKit, which macOS 15 and later prefer, may show the windows anyway.
+- **Hiding Meerkat from screen sharing** is not offered: since macOS 15, screen sharing and recordings
+  through ScreenCaptureKit show the windows of an app even where it asks to be left out.
 - **Animations** follow *Reduce motion* under *Accessibility → Display*.
 
 ### Verifying a download
