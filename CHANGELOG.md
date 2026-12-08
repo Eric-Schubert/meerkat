@@ -30,6 +30,14 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - The lists of plugins stay open while a field for the address of a list or for an access token is
   there. Until now a click anywhere else closed them and took away what was typed, also a click
   in the window the address or the token was to be copied from.
+- Windows: where Meerkat lies in a folder only administrators may change, the program that Windows
+  starts with administrator rights to install an update no longer installs the file it is told to.
+  It looks for the download itself and installs only an archive that the list of checksums names
+  for a later version, with that list signed by the key of Meerkat. Until now any program of yours
+  was able to start it with a file of its own, and Windows asked for administrator rights the same
+  way as for an update. For this the download is kept as it was published until it is installed,
+  and the account that confirms has to be the one Meerkat runs under: with the name and password
+  of another account, sign in with that account and update Meerkat from there.
 - Linux: another user of the same computer can no longer add lines of their own to what Meerkat
   stores in `known_hosts` when you trust the key of a machine. Meerkat keeps the key it shows you in
   a folder only you can write to, and stores it for that machine alone.
