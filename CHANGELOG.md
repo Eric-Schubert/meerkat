@@ -18,6 +18,7 @@ The section of a version becomes the text of its GitHub release and is what Meer
   on the machine and no longer read by `ssh` as an option of its own. Windows: `ssh`, `wsl` and
   Windows Terminal are started from the folders of `PATH` only. Until now a file of that name in the
   folder of Meerkat or in the current folder came first.
+
 ### Added
 
 - Notes can link to each other and to websites. `[[Plan]]` leads to the note with that title,
@@ -26,6 +27,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
   its own open in the browser. An address pasted over selected words makes them a link to it.
   When a note or a folder is renamed or moved in Meerkat, the links to it are written anew where
   they would lead elsewhere otherwise.
+  While a link is typed, after `[[`, the notes that fit are offered, and one that is not there yet
+  can be created from there.
+  Below a note stand the notes that link to it, and a link shows how its note begins while the
+  pointer is over it.
 - Plugins: with `HostKeyPolicy.ReplaceChanged` a widget can ask the user whether a key that differs
   from the one that is trusted may take its place. The contracts are 2.3 with it.
 - Notes: a line that starts with `>` is shown as a quote, set off by a bar and without the marker.

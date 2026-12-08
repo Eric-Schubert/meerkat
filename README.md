@@ -642,16 +642,23 @@ the block:
 - `[[Plan]]` leads to the note with that title, as in other tools that keep notes in a folder. The
   title is looked for next to the open note first and then in all folders, so the link keeps working
   when its note is moved; `[[Work/Plan]]` names the folders where two notes have the same title.
-  `[[Plan|the plan]]` shows other words than the title.
+  `[[Plan|the plan]]` shows other words than the title. Hold the pointer over the link to see how
+  the note begins, without opening it.
 - A link to a note that is not there yet is shown muted with a dashed line. A click creates the note,
   next to the open one, so a note can be linked before it is written.
 - `[the docs](https://example.org)` and an address on its own open in your browser, and are marked
   with an arrow because they leave Meerkat. Only `http` and `https` addresses are links.
+- Type `[[` while editing and Meerkat offers the notes to link to, the ones changed last first. Keep
+  typing to narrow them down, also by a few letters of a title or by a folder; the arrow keys choose,
+  `Enter` or `Tab` writes the link and `Esc` closes the list. The last row creates a note with the
+  title you typed, next to the open one, and links to it.
 - Select words while editing and paste an address over them to make them a link to it.
 - Rename or move a note or a folder in Meerkat, and the links to it are written anew in every note
   where they would lead nowhere or to another note otherwise. A link that names a note by its title
   alone finds a moved note by itself and stays as you wrote it. Files that are renamed in another
   program are not followed.
+- Below a note stand the notes that link to it, each with the line that does; a click opens the note.
+  Links in code are not counted.
 
 The *scratchpad* is always there and cannot be deleted. It has two sections that Meerkat writes to:
 
