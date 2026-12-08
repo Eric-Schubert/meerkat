@@ -19,6 +19,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - The lists of plugins stay open while a field for the address of a list or for an access token is
   there. Until now a click anywhere else closed them and took away what was typed, also a click
   in the window the address or the token was to be copied from.
+- Linux: another user of the same computer can no longer add lines of their own to what Meerkat
+  stores in `known_hosts` when you trust the key of a machine. Meerkat keeps the key it shows you in
+  a folder only you can write to, and stores it for that machine alone.
 
 ## [2.6.0] - 2026-12-08
 
