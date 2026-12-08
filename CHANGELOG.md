@@ -9,6 +9,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- Notes: a line that starts with `>` is shown as a quote, set off by a bar and without the marker.
+  Lines that follow each other are one quote.
+
 ### Fixed
 
 - The lists of plugins stay open while a field for the address of a list or for an access token is
@@ -22,6 +27,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
   way as for an update. For this the download is kept as it was published until it is installed,
   and the account that confirms has to be the one Meerkat runs under: with the name and password
   of another account, sign in with that account and update Meerkat from there.
+- Linux: another user of the same computer can no longer add lines of their own to what Meerkat
+  stores in `known_hosts` when you trust the key of a machine. Meerkat keeps the key it shows you in
+  a folder only you can write to, and stores it for that machine alone.
 
 ## [2.6.0] - 2026-12-08
 
