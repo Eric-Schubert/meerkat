@@ -9,6 +9,16 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Changed
+
+- SSH: Meerkat is stricter with what it starts and hands over. What it runs on a machine by itself,
+  such as the checks of the Server widget and the commands of the Docker widget, no longer forwards
+  the SSH agent, X11 or ports to that machine, whatever `~/.ssh/config` says for it; a terminal
+  opened from Meerkat follows your configuration as before. A command that begins with a dash is run
+  on the machine and no longer read by `ssh` as an option of its own. Windows: `ssh`, `wsl` and
+  Windows Terminal are started from the folders of `PATH` only. Until now a file of that name in the
+  folder of Meerkat or in the current folder came first.
+
 ### Fixed
 
 - The lists of plugins stay open while a field for the address of a list or for an access token is
