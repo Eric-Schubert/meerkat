@@ -78,6 +78,97 @@ public class PanelWindowTests
     });
 
     [Fact]
+    public Task WidgetThatIsSwitchedOffWhileItsTabIsSelected_LeavesThePageToTheNext_AndHasItsOwnAgainOnceItIsBack() => Headless.Run(() =>
+    {
+        var (window, viewModel, _) = Open(Entry("Docker", "containers", "6/6"), Entry("Git", "pull requests", "4/5"));
+        var docker = viewModel.Widgets[0];
+
+        viewModel.RemoveWidget(docker);
+        Headless.Settle();
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("pull requests", texts);
+        Assert.Contains("header of Git", texts);
+        Assert.DoesNotContain("containers", texts);
+
+        viewModel.AddWidget(docker);
+        viewModel.MoveWidget(docker, 0);
+        Headless.Settle();
+        window.Click(Tabs(window)[0]);
+
+        texts = VisibleTexts(window);
+        Assert.Contains("containers", texts);
+        Assert.Contains("header of Docker", texts);
+        Assert.DoesNotContain("pull requests", texts);
+        window.Close();
+    });
+
+    [Fact]
+    public Task PanelThatLostItsLastWidget_ShowsThePageOfTheOneThatComesNext() => Headless.Run(() =>
+    {
+        var (window, viewModel, _) = Open(Entry("Docker", "containers", "6/6"));
+        var docker = viewModel.Widgets[0];
+
+        viewModel.RemoveWidget(docker);
+        Headless.Settle();
+
+        Assert.Null(viewModel.SelectedWidget);
+        Assert.DoesNotContain("containers", VisibleTexts(window));
+
+        viewModel.AddWidget(docker);
+        Headless.Settle();
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("containers", texts);
+        Assert.Contains("header of Docker", texts);
+        window.Close();
+    });
+
+    [Fact]
+    public Task WidgetThatCouldNotStart_ShowsItsPageOnceItRuns() => Headless.Run(() =>
+    {
+        var (window, viewModel, _) = Open(Entry("Docker", "containers"), Entry("Git", "pull requests"));
+        var docker = viewModel.Widgets[0];
+        var (page, head) = (docker.Content, docker.HeaderContent);
+
+        // What the shell does with a widget whose start failed, and with one that was started again.
+        docker.Content = null;
+        docker.HeaderContent = null;
+        docker.Failure = new WidgetFailureViewModel("InvalidOperationException: boom", new RelayCommand(() => { }), new RelayCommand(() => { }));
+        Headless.Settle();
+        Assert.Contains("Widget was suspended", VisibleTexts(window));
+
+        docker.Failure = null;
+        docker.Content = page;
+        docker.HeaderContent = head;
+        Headless.Settle();
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("containers", texts);
+        Assert.Contains("header of Docker", texts);
+        Assert.DoesNotContain("Widget was suspended", texts);
+
+        window.Click(Tabs(window)[1]);
+        Assert.Contains("pull requests", VisibleTexts(window));
+        window.Close();
+    });
+
+    [Fact]
+    public Task WidgetWithoutAHead_DoesNotTakeTheHeadFromTheOthers() => Headless.Run(() =>
+    {
+        var plain = new WidgetEntryViewModel("deploys", "Deploys", "") { Content = new TextBlock { Text = "what runs where" } };
+        var (window, _, _) = Open(plain, Entry("Docker", "containers"));
+        Assert.Contains("what runs where", VisibleTexts(window));
+
+        window.Click(Tabs(window)[1]);
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("containers", texts);
+        Assert.Contains("header of Docker", texts);
+        window.Close();
+    });
+
+    [Fact]
     public Task OpenPanel_IsWhereItsPlacementSays_AndTakesThePointerOnlyThere() => Headless.Run(() =>
     {
         var placement = Placement(1, 0);

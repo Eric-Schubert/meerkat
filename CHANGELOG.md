@@ -21,6 +21,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 - Linux and macOS: opening a note in its editor no longer runs it when the file has the executable bit,
   as files on a network share or on a drive of another system often have.
+- The panel shows the pages of the widgets again after the widget whose tab was selected has been
+  switched off in the settings. Until now every page stayed empty from then on, also once the widget
+  was switched on again. The same happened after a widget that could not start was started again, and
+  a widget of a plugin that has no head took the head from all others.
 
 ## [2.5.0] - 2026-12-07
 

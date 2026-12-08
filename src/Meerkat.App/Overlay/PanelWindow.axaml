@@ -258,13 +258,19 @@
                                 </DockPanel>
                             </Border>
 
-                            <ContentPresenter Name="PageHead" DockPanel.Dock="Top" Content="{Binding SelectedWidget.HeaderContent}" Margin="16,10,16,0" />
+                            <!--
+                                The head and the page are in a ContentControl each, not in a ContentPresenter: a presenter
+                                makes what it shows its own DataContext unless that is a control. With nothing to show, as
+                                for the moment in which the widget of the selected tab is switched off, it would have no
+                                view model left to ask, and stay empty for every widget that is selected after that.
+                            -->
+                            <ContentControl Name="PageHead" DockPanel.Dock="Top" Content="{Binding SelectedWidget?.HeaderContent}" Margin="16,10,16,0" />
 
                             <Panel Name="Page" Margin="16,10,16,16">
-                                <ContentPresenter Content="{Binding SelectedWidget.Content}" />
-                                <ContentControl Content="{Binding SelectedWidget.Failure}"
+                                <ContentControl Content="{Binding SelectedWidget?.Content}" />
+                                <ContentControl Content="{Binding SelectedWidget?.Failure}"
                                                 ContentTemplate="{StaticResource WidgetFailureTemplate}"
-                                                IsVisible="{Binding SelectedWidget.Failure, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                                IsVisible="{Binding SelectedWidget?.Failure, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
                                                 VerticalContentAlignment="Top"
                                                 Focusable="False" />
                             </Panel>
