@@ -36,6 +36,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - The lists of plugins stay open while a field for the address of a list or for an access token is
   there. Until now a click anywhere else closed them and took away what was typed, also a click
   in the window the address or the token was to be copied from.
+- Notes: a symbolic link in the folder of the notes is no longer a note. Until now it was listed as
+  one, an edit changed the file it led to, also one outside the folder, and on macOS *Open in the
+  default editor* ran the program it led to. On macOS a folder whose name ends in `.app` is no longer
+  listed either: *Open in file manager* started it as an app instead of showing it. Both took somebody
+  else who was able to put files into the folder, as on a network share or in a folder that is
+  synchronized.
 - Windows: where Meerkat lies in a folder only administrators may change, the program that Windows
   starts with administrator rights to install an update no longer installs the file it is told to.
   It looks for the download itself and installs only an archive that the list of checksums names
