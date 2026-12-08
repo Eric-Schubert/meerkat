@@ -1,0 +1,61 @@
+name: macOS
+
+# Meerkat for macOS is tested in a workflow of its own. GitHub often has no Mac free at once: a job
+# for one waits a few minutes, at times a quarter of an hour, while Windows and Linux are done in
+# two or three. A pull request therefore waits for a Mac only where it changes what is particular to
+# macOS; everything else is tested here once it is on main, and on any branch of this repository by
+# starting the workflow by hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - src/Meerkat.Platform.MacOS/**
+      - tests/Meerkat.Platform.MacOS.Tests/**
+      - build/macos/**
+      - build/Publish-MacOS.sh
+      - build/Test-Start.ps1
+      - .github/workflows/macos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # What talks to macOS is tested against the real system, the app is built as
+  # build/Publish-MacOS.sh builds it for a user, and started. Once on Apple silicon and once on Intel,
+  # as the two take arguments and results in different ways where macOS is called.
+  macos:
+    name: Build and test on macOS (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test what talks to macOS
+        run: dotnet test tests/Meerkat.Platform.MacOS.Tests/Meerkat.Platform.MacOS.Tests.csproj --configuration Release
+
+      - name: Test the views
+        run: dotnet test tests/Meerkat.Views.Tests/Meerkat.Views.Tests.csproj --configuration Release
+
+      - name: Test the shell and the widgets
+        run: dotnet test tests/Meerkat.Tests/Meerkat.Tests.csproj --configuration Release
+
+      - name: Build Meerkat.app
+        run: ./build/Publish-MacOS.sh 0.0.0
+
+      # The same check as on Windows and Linux, with the menu bar and the hotkeys of a real macOS.
+      - name: Check that the app starts
+        shell: pwsh
+        run: ./build/Test-Start.ps1 -Executable artifacts-macos/Meerkat.app/Contents/MacOS/Meerkat
