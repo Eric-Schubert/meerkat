@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Controls;
+using Meerkat.App.Updates;
 using Meerkat.Platform.Linux;
 using Meerkat.Platform.MacOS;
 using Meerkat.Platform.Remote;
@@ -30,8 +31,9 @@ public static class Program
         if (OperatingSystem.IsWindows())
         {
             // Where the program folder belongs to administrators, an update starts this executable once more with
-            // their rights, only to put the new version in place. That instance, too, does its job and exits.
-            if (WindowsPlatform.TryRunAsHelper(args) is { } helperExitCode)
+            // their rights, only to put the new version in place. That instance, too, does its job and exits. It
+            // is told nothing: it looks for the download where this version keeps it, and checks it by itself.
+            if (WindowsPlatform.TryRunAsHelper(args, WriteVerifiedUpdate) is { } helperExitCode)
             {
                 return helperExitCode;
             }
@@ -91,6 +93,10 @@ public static class Program
 
         return exitCode;
     }
+
+    [SupportedOSPlatform("windows")]
+    private static void WriteVerifiedUpdate(string destinationPath) =>
+        StagedUpdate.WriteVerifiedExecutable(UpdateEnvironment.ForCurrentProcess(new WindowsAppPaths().UpdateStagingDirectory), destinationPath);
 
     private static int Run(Func<App> create, string[] args)
     {
