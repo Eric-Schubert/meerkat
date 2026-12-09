@@ -68,6 +68,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
   notarized by Apple, so macOS opens it without the detour a build of your own needs. As all
   releases are signed with the same certificate, macOS no longer asks for the keychain after each
   new version.
+- macOS: a build of your own no longer makes the keychain ask after each, once it is signed with a
+  certificate Apple issued, such as the Apple Development certificate of Xcode; see *On macOS* in
+  the README. `build/Publish-MacOS.sh` refuses a certificate that Apple did not issue, with which the
+  app would not start.
 
 ### Fixed
 

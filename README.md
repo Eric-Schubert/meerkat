@@ -301,6 +301,20 @@ any app, a copy that was downloaded or passed on has to be let through once, wit
 `xattr -dr com.apple.quarantine /Applications/Meerkat.app` or under *System Settings → Privacy &
 Security → Open Anyway*.
 
+To macOS every build signed ad hoc is another program, so after each the keychain asks whether
+Meerkat may read what the build before stored. A certificate that Apple issued and that stays the
+same ends that. The *Apple Development* certificate is enough, which Xcode makes for any Apple
+Account free of charge, under *Settings → Accounts → Manage Certificates*:
+
+```sh
+security find-identity -v -p codesigning
+MACOS_SIGNING_IDENTITY="Apple Development: Jane Doe (ABCDE12345)" ./build/Publish-MacOS.sh
+```
+
+The first line lists the certificates of your keychain with their names. macOS asks once more when
+Meerkat changes from one certificate to another, as from a release to a build of your own. A
+certificate made with Keychain Access does not do: macOS keeps taking each build for another program.
+
 It was tried on one Mac with Apple silicon, and the build for Intel on the same Mac under Rosetta.
 
 What differs from Windows:
@@ -317,7 +331,8 @@ What differs from Windows:
 - **Secrets** such as access tokens are kept in your login keychain, as passwords of the service
   *Meerkat*. Keychain Access shows them. The releases are signed with one certificate, so a new one
   reads what the one before stored. A build of your own is signed anew each time, so after one macOS
-  may ask once whether Meerkat may read what an earlier build stored.
+  may ask once whether Meerkat may read what an earlier build stored, unless it is signed with a
+  certificate of yours, see above.
 - **Settings** are in `~/Library/Application Support/Meerkat`, **plugins** in
   `~/Library/Application Support/Meerkat/plugins`, the error log in `~/Library/Logs/Meerkat`.
 - **Notes** that are deleted go to the trash of the Finder, which can put them back.

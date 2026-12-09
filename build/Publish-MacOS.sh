@@ -16,6 +16,10 @@
 #   MACOS_NOTARY_ISSUER_ID   the ID of who issued it
 # With the first alone the app is signed and not notarized. See docs/signing-for-macos.md.
 #
+# The first is also for a build of one's own: signed with a certificate Apple issued, such as the
+# Apple Development certificate Xcode makes for an Apple Account free of charge, every build is the same
+# program to macOS, and the keychain does not ask again after each. See "On macOS" in the README.
+#
 # Usage, on a Mac:
 #   ./build/Publish-MacOS.sh [version] [arm64|x64]
 # The version defaults to the one in Directory.Build.props, the architecture to that of this Mac.
@@ -36,8 +40,34 @@ case "$architecture" in
     *) echo "Unknown architecture: $architecture" >&2; exit 1 ;;
 esac
 
+output="$root/artifacts-macos"
+publish="$output/publish-$runtime"
+app="$output/Meerkat.app"
+image="$output/Meerkat-$version-$runtime.dmg"
+staging="$output/image-$runtime"
+rm -rf "$publish" "$app" "$staging" "$image"
+mkdir -p "$output"
+
 identity=${MACOS_SIGNING_IDENTITY:-}
 notary_key=${MACOS_NOTARY_KEY:-}
+if [ -n "$identity" ]; then
+    # Asked of the certificate before anything is built, by signing a file with it: only a certificate
+    # Apple issued names a team. With one made by oneself the app would not start, as macOS loads
+    # libraries under the hardened runtime only where they and the program name the same team, and
+    # the keychain would ask after every build all the same, as it does with a signature made ad hoc.
+    probe="$output/signing-probe"
+    cp "$root/LICENSE" "$probe"
+    if ! codesign --force --timestamp=none --sign "$identity" "$probe"; then
+        rm -f "$probe"
+        exit 1
+    fi
+    team=$(codesign --display --verbose "$probe" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+    rm -f "$probe"
+    if [ -z "$team" ] || [ "$team" = "not set" ]; then
+        echo "MACOS_SIGNING_IDENTITY names a certificate that Apple did not issue: it names no team. Leave the variable out to sign ad hoc." >&2
+        exit 1
+    fi
+fi
 if [ -n "$notary_key" ]; then
     # Said before anything is built: a build takes minutes, and Apple only notarizes what is signed
     # with a Developer ID.
@@ -55,13 +85,6 @@ if [ -n "$notary_key" ]; then
     fi
 fi
 
-output="$root/artifacts-macos"
-publish="$output/publish-$runtime"
-app="$output/Meerkat.app"
-image="$output/Meerkat-$version-$runtime.dmg"
-staging="$output/image-$runtime"
-rm -rf "$publish" "$app" "$staging" "$image"
-mkdir -p "$output"
 
 # Hands a file to Apple and waits for the answer. Apple looks for malware and checks that everything
 # in it is signed, and afterwards knows the file: macOS asks Apple about it when it is first opened.
