@@ -61,6 +61,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- The icon of Meerkat tells that something is broken, for as long as it is: the tray icon carries a
+  red dot, and the icon in the menu bar of macOS turns red. It follows the chips of the status bar,
+  so a card that was put away does not end it, and it tells so with the status bar switched on as
+  with it switched off. Hidden, Meerkat tells nothing. The dot of a waiting update gives way to it.
 - *About* leads to where a problem is reported and opens the log, and names the version, the system
   and the runtime in a line that *Copy* puts on the clipboard.
 - For plugins: a widget can say what can be set about it, and Meerkat draws its settings page. It
