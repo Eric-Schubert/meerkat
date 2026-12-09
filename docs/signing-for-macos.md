@@ -8,6 +8,8 @@ Mac for it, only the certificate and a key for the notary service of Apple, both
 repository.
 
 A build of your own needs none of this: `./build/Publish-MacOS.sh` signs ad hoc when nothing is set.
+To keep the keychain from asking after every such build, sign it with a certificate of your own that
+Apple issued, see [On macOS](../README.md#on-macos) in the README.
 
 ## The secrets
 
