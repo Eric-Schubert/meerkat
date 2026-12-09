@@ -49,6 +49,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
     interval below 15 seconds is refused, where it was stored before and then not kept to.
   - What could not be stored is said above the page it was changed on. The line at the bottom of
     the window that said that nothing has to be saved is gone.
+- macOS: Meerkat wakes the processor less often, which spares the battery. Where the pointer is, to let
+  clicks beside the bar and the panel through, is asked ten times a second instead of forty while the
+  pointer is away from every window of Meerkat, and as often as before near one.
 
 ### Added
 
