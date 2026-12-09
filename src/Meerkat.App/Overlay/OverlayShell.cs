@@ -288,6 +288,7 @@ public sealed class OverlayShell(
         reports.Add(new WidgetSnapshot(null, [.. new[] { _shortcutAlert, _pluginAlert }.OfType<WidgetAlert>()], WidgetId: StatusBarViewModel.ShellId));
 
         statusBar.Update(reports, DateTimeOffset.Now, state.PanelHotkeyText, updateViewModel.Notice);
+        tray.SetBroken(statusBar.IsBroken);
 
         AnnounceNews();
 
