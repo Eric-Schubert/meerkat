@@ -60,6 +60,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
   releases are signed with the same certificate, macOS no longer asks for the keychain after each
   new version.
 
+### Fixed
+
+- The status bar could not be moved once the tip of its handle had appeared: with the pointer
+  resting on the six dots for a moment, the press that was to begin the move did not reach them.
+  The handle has no tip any more; the cursor says that it moves the bar.
+
 ## [2.7.0] - 2026-12-08
 
 ### Changed
