@@ -129,7 +129,8 @@ The pictures show sample data.
 - *Action search*: a third hotkey opens a search field above whatever you work in that finds what the
   widgets can do, such as restarting a container, running a failed pipeline again or opening a
   terminal on a server, and does it without the panel
-- Tray icon with quick access to the panel, the settings and exit
+- Tray icon with quick access to the panel, the settings and exit. It carries a red dot for as long
+  as a widget reports an error, also while the status bar is switched off
 - Per-monitor DPI aware; choose the monitor the status bar and the panel appear on
 - A failing widget is suspended and can be restarted without affecting the shell or other widgets
 - Updates itself from GitHub releases, with checksum verification and installation on request
@@ -322,7 +323,8 @@ What differs from Windows:
 - **The tray icon** is in the menu bar. A click on it opens the panel right below it, as menus of the
   menu bar open; a right click, or a click with the Control key, shows its menu. Where the status
   bar is switched off, the hotkey opens the panel there as well. Meerkat is in neither the Dock nor
-  the app switcher.
+  the app switcher. While a widget reports an error the whole icon is red, in place of the red dot:
+  the menu bar gives its icons their colour and leaves no room for a mark in another.
 - **Shortcuts** are the same, `Ctrl+Alt+…` is Control+Option. They are hotkeys of the system and need
   no permission under *Privacy & Security*. A shortcut written with `Win` means the Command key.
 - **Docker** is the `docker` of the computer itself, from Docker Desktop, OrbStack, Colima or Rancher
@@ -478,7 +480,8 @@ this repository, downloads a newer version in the background and verifies it aga
 SHA-256 checksum. A version that carries a [signing key](docs/signing-updates.md) also requires that
 checksum file to be signed with it. Nothing is installed without your consent:
 
-- A hint below the status bar and a dot on the tray icon show that an update is ready.
+- A hint below the status bar and a dot on the tray icon show that an update is ready. While a
+  widget reports an error, the dot of the error stands in its place.
 - A card in the panel offers to restart and install now, or to install when Meerkat exits.
 - The *About* page of the settings shows the release notes and lets you turn off the automatic
   check or the background download and switch to the pre-release channel.

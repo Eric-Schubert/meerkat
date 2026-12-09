@@ -47,11 +47,24 @@ The section of a version becomes the text of its GitHub release and is what Meer
     or *+ Add a repository …* for the others, with a search. Whether only your own runs are shown
     is under *Show*; the interval and a server of your own are under *Advanced settings*. An
     interval below 15 seconds is refused, where it was stored before and then not kept to.
+  - The settings of *Services* are the list of what is watched, as rows of a card with *Edit* and
+    *Remove*. *+ Add a service …* as the last row opens the form there, and the well-known services
+    that are added with one click are offered in it, as *Popular*.
+  - The settings of *Notes* show the folder of the notes first, then under *Tasks* what happens to
+    completed tasks, chosen between *Archive* and *Delete*, and whether the tasks of the scratchpad
+    are shown below the status bar.
   - What could not be stored is said above the page it was changed on. The line at the bottom of
     the window that said that nothing has to be saved is gone.
+- macOS: Meerkat wakes the processor less often, which spares the battery. Where the pointer is, to let
+  clicks beside the bar and the panel through, is asked ten times a second instead of forty while the
+  pointer is away from every window of Meerkat, and as often as before near one.
 
 ### Added
 
+- The icon of Meerkat tells that something is broken, for as long as it is: the tray icon carries a
+  red dot, and the icon in the menu bar of macOS turns red. It follows the chips of the status bar,
+  so a card that was put away does not end it, and it tells so with the status bar switched on as
+  with it switched off. Hidden, Meerkat tells nothing. The dot of a waiting update gives way to it.
 - *About* leads to where a problem is reported and opens the log, and names the version, the system
   and the runtime in a line that *Copy* puts on the clipboard.
 - For plugins: a widget can say what can be set about it, and Meerkat draws its settings page. It
@@ -72,6 +85,10 @@ The section of a version becomes the text of its GitHub release and is what Meer
   certificate Apple issued, such as the Apple Development certificate of Xcode; see *On macOS* in
   the README. `build/Publish-MacOS.sh` refuses a certificate that Apple did not issue, with which the
   app would not start.
+- For plugins: `IWidgetSettingsPage` and `SettingsPage`, with which a widget draws its whole
+  settings page, are marked as obsolete. A page drawn that way is still shown. No widget of Meerkat
+  uses it any more; describe what can be set through `Settings`, see
+  [Settings](docs/building-widgets.md#settings).
 
 ### Fixed
 
