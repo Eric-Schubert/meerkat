@@ -54,6 +54,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
   cannot say, such as a list of machines, the widget still draws itself, in a section above the
   options. A page a widget draws all by itself with `SettingsPage` works as before. This raises
   the contracts to 2.4; see [Settings](docs/building-widgets.md#settings).
+- macOS: a release has a download for the Mac, a disk image for Apple silicon and one for Intel, see
+  *On macOS* in the README. It is signed with the Developer ID certificate of the author and
+  notarized by Apple, so macOS opens it without the detour a build of your own needs. As all
+  releases are signed with the same certificate, macOS no longer asks for the keychain after each
+  new version.
 
 ## [2.7.0] - 2026-12-08
 
