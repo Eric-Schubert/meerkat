@@ -156,6 +156,12 @@ public sealed class WidgetAccountOption : WidgetOption
     /// </summary>
     public IReadOnlyList<string>? IdLabels { get; init; }
 
+    /// <summary>
+    /// Which of the <see cref="IdLabels"/> may be left empty, such as "Issuer ID" where a key of one
+    /// person has none. Left out, every ID that is named has to be entered.
+    /// </summary>
+    public IReadOnlyList<string>? OptionalIdLabels { get; init; }
+
     /// <summary>Reads the <see cref="Accounts.Account.Id"/> of the account the widget has stored; null while it has none.</summary>
     public required Func<string?> Get { get; init; }
 

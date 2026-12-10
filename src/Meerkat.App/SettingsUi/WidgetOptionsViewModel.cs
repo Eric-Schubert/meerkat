@@ -207,6 +207,8 @@ public sealed class AccountRowViewModel(WidgetAccountOption option, IMeerkatAcco
     /// <summary>What the IDs of a key file are called, where the widget names them.</summary>
     public IReadOnlyList<string>? IdLabels => option.IdLabels;
 
+    public IReadOnlyList<string>? OptionalIdLabels => option.OptionalIdLabels;
+
     public string? AccountId
     {
         get => option.Get();

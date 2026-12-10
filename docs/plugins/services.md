@@ -69,7 +69,9 @@ Where Meerkat draws the page, describe a `WidgetAccountOption` with its `Kind` a
 `Accounts` is `IMeerkatApp.Accounts`. The field offers the accounts of the kind that is asked for
 and a line that adds one on the spot; sign-in details are never typed into the widget itself. For a
 key file, `IdLabels` names the IDs that go with it, at most two, such as `["Issuer ID", "Key ID"]`;
-an ID that is named has to be entered. Left out, the kind is a token.
+an ID that is named has to be entered, unless `OptionalIdLabels` names it too, as
+`["Issuer ID"]` does for App Store Connect, where a key of one person has none. Left out, the kind
+is a token.
 
 Above the field stands "Account" and the kind that is asked for; set `Label` to call it something
 else, or to nothing where the field stands beside a title of its own. `Purpose` is a sentence that

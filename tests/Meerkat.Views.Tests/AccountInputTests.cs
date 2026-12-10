@@ -203,6 +203,39 @@ public sealed class AccountInputTests
     });
 
     [Fact]
+    public Task AnIdThePluginCallsOptional_MayBeLeftEmpty() => Headless.Run(() =>
+    {
+        var input = new AccountInput
+        {
+            Accounts = _accounts,
+            Kind = AccountKind.KeyFile,
+            IdLabels = ["Issuer ID", "Key ID"],
+            OptionalIdLabels = ["Issuer ID"],
+        };
+        var window = Headless.Show(input);
+        window.Click(window.Visible<Button>().Single(button => button.Name == "NewAccountButton"));
+        Headless.Settle();
+
+        var texts = window.Visible<TextBlock>().Select(text => text.Text).ToList();
+        Assert.Contains("Issuer ID (optional)", texts);
+        Assert.Contains("Key ID", texts);
+
+        // The ID that is not optional is still asked for.
+        window.Visible<TextBox>().Single(box => box.Name == "NameBox").Text = "My own key";
+        input.UseKeyFile("AuthKey_2X9R4HXF52.p8", "-----BEGIN PRIVATE KEY-----\nMIGT\n-----END PRIVATE KEY-----\n");
+        window.Click(window.ButtonWith("Add and use"));
+        Assert.Equal("Enter the Key ID.", window.Visible<TextBlock>().Single(text => text.Name == "Error").Text);
+
+        window.Visible<TextBox>().Single(box => box.Name == "IdBox2").Text = "2X9R4HXF52";
+        window.Click(window.ButtonWith("Add and use"));
+
+        var credentials = _accounts.Read(input.AccountId)!;
+        Assert.Equal((string.Empty, "2X9R4HXF52"), (credentials.Id(0), credentials.Id(1)));
+        Assert.Equal(["Issuer ID", "Key ID"], _accounts.Find(input.AccountId)!.IdLabels);
+        window.Close();
+    });
+
+    [Fact]
     public Task AKeyFile_IsAddedWithTheIdsThePluginNames() => Headless.Run(() =>
     {
         var input = new AccountInput { Accounts = _accounts, Kind = AccountKind.KeyFile, IdLabels = ["Issuer ID", "Key ID"] };
