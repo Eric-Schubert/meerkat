@@ -33,6 +33,9 @@ public sealed class AccountInput : UserControl
     public static readonly StyledProperty<IReadOnlyList<string>?> IdLabelsProperty =
         AvaloniaProperty.Register<AccountInput, IReadOnlyList<string>?>(nameof(IdLabels));
 
+    public static readonly StyledProperty<IReadOnlyList<string>?> OptionalIdLabelsProperty =
+        AvaloniaProperty.Register<AccountInput, IReadOnlyList<string>?>(nameof(OptionalIdLabels));
+
     public static readonly StyledProperty<string?> LabelProperty =
         AvaloniaProperty.Register<AccountInput, string?>(nameof(Label), "Account");
 
@@ -208,13 +211,25 @@ public sealed class AccountInput : UserControl
 
     /// <summary>
     /// For <see cref="AccountKind.KeyFile"/>: what the IDs that go with the file are called, at most
-    /// two, such as "Issuer ID" and "Key ID". An ID that is named here has to be entered. Left out, the
+    /// two, such as "Issuer ID" and "Key ID". An ID that is named here has to be entered, unless
+    /// <see cref="OptionalIdLabels"/> names it too. Left out, the
     /// field asks for a first and a second ID, and neither has to be there.
     /// </summary>
     public IReadOnlyList<string>? IdLabels
     {
         get => GetValue(IdLabelsProperty);
         set => SetValue(IdLabelsProperty, value);
+    }
+
+    /// <summary>
+    /// Which of the <see cref="IdLabels"/> may be left empty, such as "Issuer ID" for App Store Connect,
+    /// where a key of one person has none. The form marks them as optional. Left out, every ID that is
+    /// named has to be entered.
+    /// </summary>
+    public IReadOnlyList<string>? OptionalIdLabels
+    {
+        get => GetValue(OptionalIdLabelsProperty);
+        set => SetValue(OptionalIdLabelsProperty, value);
     }
 
     /// <summary>
@@ -276,7 +291,7 @@ public sealed class AccountInput : UserControl
 
             Fill();
         }
-        else if (change.Property == KindProperty || change.Property == IdLabelsProperty)
+        else if (change.Property == KindProperty || change.Property == IdLabelsProperty || change.Property == OptionalIdLabelsProperty)
         {
             BuildForm();
             Fill();
@@ -426,7 +441,11 @@ public sealed class AccountInput : UserControl
     private IReadOnlyList<string> Labels() =>
         Kind == AccountKind.KeyFile && IdLabels is { Count: > 0 } named ? [.. named.Take(2)] : AccountKinds.IdLabels(Kind);
 
-    private bool IdsAreNeeded => Kind != AccountKind.KeyFile || IdLabels is { Count: > 0 };
+    // Whether the ID with this label has to be entered: the IDs of a key file only where the plugin
+    // named them, and not those it says may be left out.
+    private bool IsNeeded(string label) =>
+        Kind != AccountKind.KeyFile
+        || (IdLabels is { Count: > 0 } && OptionalIdLabels?.Any(optional => optional.Trim() == label.Trim()) != true);
 
     /// <summary>The form asks for what the kind has: its IDs, and a secret that is typed or a file that is chosen.</summary>
     private void BuildForm()
@@ -446,7 +465,7 @@ public sealed class AccountInput : UserControl
         {
             var box = new TextBox { Name = $"IdBox{index + 1}" };
             _idBoxes.Add(box);
-            _ids.Children.Add(FieldLabel(IdsAreNeeded ? labels[index] : $"{labels[index]} (optional)"));
+            _ids.Children.Add(FieldLabel(IsNeeded(labels[index]) ? labels[index] : $"{labels[index]} (optional)"));
             _ids.Children.Add(box);
         }
 
@@ -634,10 +653,16 @@ public sealed class AccountInput : UserControl
 
         var labels = Labels();
         var ids = _idBoxes.Select(box => box.Text?.Trim() ?? string.Empty).ToList();
-        if (Kind == AccountKind.KeyFile && IdsAreNeeded && ids.FindIndex(id => id.Length == 0) is >= 0 and var missing)
+        if (Kind == AccountKind.KeyFile)
         {
-            Fail($"Enter the {labels[missing]}.");
-            return;
+            for (var index = 0; index < ids.Count; index++)
+            {
+                if (ids[index].Length == 0 && IsNeeded(labels[index]))
+                {
+                    Fail($"Enter the {labels[index]}.");
+                    return;
+                }
+            }
         }
 
         var result = accounts.Add(new AccountDraft

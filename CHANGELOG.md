@@ -24,7 +24,8 @@ The section of a version becomes the text of its GitHub release and is what Meer
   with the `AccountKind` it needs, and the user chooses one of their accounts of that kind or adds
   one on the spot. The widget keeps which account it was given and reads its details through
   `IMeerkatApp.Accounts.Read` when it needs them, so what was renewed is the new one everywhere.
-  For a key file the plugin names the IDs that go with it, such as "Issuer ID" and "Key ID". With
+  For a key file the plugin names the IDs that go with it, such as "Issuer ID" and "Key ID", and
+  which of them may be left empty. With
   `Uses` a plugin says which accounts it uses. Where a plugin asks, the field says that the plugin
   gets the details of the account that is chosen. It names the kind it asks for and what the account
   is needed for, says when the account that was chosen is gone, and where the keyring lost the
