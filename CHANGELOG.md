@@ -16,6 +16,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - For plugins: the colours of the theme (`Overlay.Text`, `Overlay.Surface` and the others) exist for
   both looks. A view that names them with `DynamicResource` follows; one that uses `StaticResource` or
   colours of its own stays as it was written.
+- Git: the sign-in has a link "Create a token …". It opens the page of GitLab or GitHub that makes a
+  token, with the name and what the widget needs filled in, so nothing has to be looked up. The link
+  that renews an expired token opens the same page.
 
 ### Changed
 
