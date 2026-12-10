@@ -70,8 +70,10 @@ Where Meerkat draws the page, describe a `WidgetAccountOption` with its `Kind` a
 and a line that adds one on the spot; sign-in details are never typed into the widget itself. For a
 key file, `IdLabels` names the IDs that go with it, at most two, such as `["Issuer ID", "Key ID"]`;
 an ID that is named has to be entered, unless `OptionalIdLabels` names it too, as
-`["Issuer ID"]` does for App Store Connect, where a key of one person has none. Left out, the kind
-is a token.
+`["Issuer ID"]` does for App Store Connect, where a key of one person has none. This holds for an
+account that is added in the field. The field also offers key file accounts that were added on the
+page *Accounts* or by another plugin, where an ID can be empty or stand for something else, so
+check what `Read` gives you before you use it. Left out, the kind is a token.
 
 Above the field stands "Account" and the kind that is asked for; set `Label` to call it something
 else, or to nothing where the field stands beside a title of its own. `Purpose` is a sentence that

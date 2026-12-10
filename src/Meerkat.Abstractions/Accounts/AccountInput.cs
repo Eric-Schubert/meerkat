@@ -444,7 +444,8 @@ public sealed class AccountInput : UserControl
     // Whether the ID with this label has to be entered: the IDs of a key file only where the plugin
     // named them, and not those it says may be left out.
     private bool IsNeeded(string label) =>
-        Kind != AccountKind.KeyFile || (IdLabels is { Count: > 0 } && OptionalIdLabels?.Contains(label) != true);
+        Kind != AccountKind.KeyFile
+        || (IdLabels is { Count: > 0 } && OptionalIdLabels?.Any(optional => optional.Trim() == label.Trim()) != true);
 
     /// <summary>The form asks for what the kind has: its IDs, and a secret that is typed or a file that is chosen.</summary>
     private void BuildForm()
@@ -652,10 +653,16 @@ public sealed class AccountInput : UserControl
 
         var labels = Labels();
         var ids = _idBoxes.Select(box => box.Text?.Trim() ?? string.Empty).ToList();
-        if (Kind == AccountKind.KeyFile && Enumerable.Range(0, ids.Count).FirstOrDefault(index => ids[index].Length == 0 && IsNeeded(labels[index]), -1) is >= 0 and var missing)
+        if (Kind == AccountKind.KeyFile)
         {
-            Fail($"Enter the {labels[missing]}.");
-            return;
+            for (var index = 0; index < ids.Count; index++)
+            {
+                if (ids[index].Length == 0 && IsNeeded(labels[index]))
+                {
+                    Fail($"Enter the {labels[index]}.");
+                    return;
+                }
+            }
         }
 
         var result = accounts.Add(new AccountDraft

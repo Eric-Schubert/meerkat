@@ -210,7 +210,7 @@ public sealed class AccountInputTests
             Accounts = _accounts,
             Kind = AccountKind.KeyFile,
             IdLabels = ["Issuer ID", "Key ID"],
-            OptionalIdLabels = ["Issuer ID"],
+            OptionalIdLabels = [" Issuer ID "],
         };
         var window = Headless.Show(input);
         window.Click(window.Visible<Button>().Single(button => button.Name == "NewAccountButton"));
