@@ -9,6 +9,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Fixed
+
+- The status bar stays under the pointer when it is dragged onto a monitor that is scaled
+  differently. It could end up more than a hundred pixels away from it, the further from the top
+  left corner of that monitor it crossed, the more.
+
 ## [2.10.0] - 2026-12-11
 
 ### Added

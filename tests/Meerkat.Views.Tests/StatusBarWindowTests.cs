@@ -333,6 +333,41 @@ public class StatusBarWindowTests
     });
 
     [Fact]
+    public Task TheBar_DraggedOntoAMonitorThatIsScaledDifferently_StaysWhereThePointerTookIt() => Headless.Run(() =>
+    {
+        var window = Show(Report("Docker", "4", WidgetSeverity.Ok));
+        var second = new PixelRect(-2560, 0, 2560, 1400);
+        window.WorkingAreaAt = point => point.X < 0 ? second : point.X < WorkingArea.Width ? WorkingArea : null;
+        var grip = window.FindControl<Border>("Grip")!;
+        var bar = window.FindControl<Control>("Bar")!;
+        Point Middle() => grip.TranslatePoint(new Point(grip.Bounds.Width / 2, grip.Bounds.Height / 2), window)!.Value;
+
+        // Far from the corner of the other monitor, where a position in the wrong units is far off.
+        window.MouseMove(Middle(), RawInputModifiers.None);
+        window.MouseDown(Middle(), MouseButton.Left, RawInputModifiers.None);
+        var from = window.PointToScreen(Middle());
+        window.MouseMove(Middle() + new Vector(-800 - from.X, 600 - from.Y), RawInputModifiers.None);
+        Headless.Settle();
+        Assert.Equal(second, window.WorkingArea);
+        var distance = new PixelPoint(-800, 600) - bar.PointToScreen(default);
+
+        // The window is there now and takes the scaling of that monitor; the pointer goes on. The bar
+        // is twice as large in pixels, and the pointer is on the same part of it.
+        window.SetRenderScaling(2);
+        Headless.Settle();
+        var to = Middle() + new Vector(-50, 25);
+        var pointer = window.PointToScreen(to);
+        window.MouseMove(to, RawInputModifiers.None);
+        Headless.Settle();
+
+        var now = pointer - bar.PointToScreen(default);
+        Assert.InRange((now.X / 2.0) - distance.X, -1, 1);
+        Assert.InRange((now.Y / 2.0) - distance.Y, -1, 1);
+        window.MouseUp(Middle(), MouseButton.Left, RawInputModifiers.None);
+        window.Close();
+    });
+
+    [Fact]
     public Task TheBar_StaysOnItsMonitor_WhereNothingTellsItOfAnother() => Headless.Run(() =>
     {
         var window = Show(Report("Docker", "4", WidgetSeverity.Ok));
