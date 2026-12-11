@@ -9,6 +9,13 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ## [Unreleased]
 
+### Added
+
+- A pin on the status bar, beside the gear, says whether Meerkat stays in front of other windows.
+  Click it and other windows can cover the status bar and the panel; click it again and both are
+  kept in front, as they were until now. The same switch is in the settings under *General*, as
+  *Keep Meerkat in front*. The action search and the quick note stay in front either way.
+
 ### Fixed
 
 - The status bar stays under the pointer when it is dragged onto a monitor that is scaled

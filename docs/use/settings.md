@@ -13,7 +13,8 @@ lower edge, and opens at that size the next time.
 - *General* holds what concerns Meerkat as a whole: starting with Windows, the monitor Meerkat
   appears on, and under *Appearance* its look: dark, light, or as your system is. *Hide Meerkat from screen sharing* keeps all of its windows out of what others see of
   your screen, in a call or a recording, while you go on seeing them; your own screenshots leave
-  Meerkat out as well then. What few change, such as the opacity of the status bar, is folded away
+  Meerkat out as well then. *Keep Meerkat in front* is the pin of the status bar: off, other windows
+  can cover the status bar and the panel. What few change, such as the opacity of the status bar, is folded away
   under *Advanced settings*. The fold says how many of its settings differ from what Meerkat starts
   with, marks those, and sets them back with *Reset to defaults*.
 - *Shortcuts* holds all hotkeys: those of Meerkat and those the widgets bring.

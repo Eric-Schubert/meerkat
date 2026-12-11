@@ -60,6 +60,10 @@ public sealed partial class StatusBarViewModel : ObservableObject
     private readonly Dictionary<string, DateTimeOffset?> _hidden = [];
     private (IReadOnlyList<WidgetSnapshot> Reports, DateTimeOffset Now, string PanelHotkeyText, string? Notice)? _lastUpdate;
 
+    /// <summary>Whether Meerkat stays above the windows of other applications, which the pin on the bar says and changes.</summary>
+    [ObservableProperty]
+    private bool _isPinned = true;
+
     [ObservableProperty]
     private string? _moreHintsCount;
 
@@ -128,6 +132,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
 
     /// <summary>Raised when the gear on the bar was clicked.</summary>
     public event EventHandler? SettingsRequested;
+
+    /// <summary>Raised when the pin was clicked: Meerkat is to stay in front, or no longer.</summary>
+    public event EventHandler? PinToggleRequested;
 
     /// <summary>Raised when the cards the user put away changed, for the shell to remember them.</summary>
     public event EventHandler? HiddenAlertsChanged;
@@ -297,6 +304,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private void TogglePin() => PinToggleRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Puts a card away until its alert has something new to say.</summary>
     [RelayCommand]

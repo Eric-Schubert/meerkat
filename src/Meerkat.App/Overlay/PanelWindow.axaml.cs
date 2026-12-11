@@ -238,7 +238,7 @@ public partial class PanelWindow : Window
         // Keeps the panel out of the task switcher; it is reached through the hotkey and the tray instead.
         if (Handle is { } handle)
         {
-            _overlayWindows.Configure(handle, OverlayWindowKind.Panel);
+            _overlayWindows.Configure(handle, OverlayWindowKind.Panel, Topmost);
         }
 
         // The system may have placed the window itself when it appeared.

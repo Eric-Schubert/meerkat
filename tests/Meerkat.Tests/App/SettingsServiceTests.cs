@@ -262,6 +262,21 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void SettingsViewModel_StoresWhetherMeerkatStaysInFrontAtOnce()
+    {
+        var applied = 0;
+        var viewModel = CreateViewModel(new SettingsService(FilePath));
+        viewModel.Applied += (_, _) => applied++;
+        Assert.True(viewModel.AlwaysOnTop);
+
+        viewModel.AlwaysOnTop = false;
+
+        Assert.Equal(1, applied);
+        Assert.False(new SettingsService(FilePath).Current.AlwaysOnTop);
+        Assert.False(CreateViewModel(new SettingsService(FilePath)).AlwaysOnTop);
+    }
+
+    [Fact]
     public void SettingsViewModel_StoresHidingFromScreenCaptureAtOnce()
     {
         var applied = 0;

@@ -13,7 +13,7 @@ internal sealed class WindowsOverlayWindows : IOverlayWindows
     private const long NoActivate = 0x08000000;
     private const int CombineOr = 2;
 
-    public void Configure(nint window, OverlayWindowKind kind)
+    public void Configure(nint window, OverlayWindowKind kind, bool above = true)
     {
         // A tool window is left out of Alt+Tab and the taskbar. No-activate keeps the keyboard in the
         // application below even when the window is clicked.

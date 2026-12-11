@@ -58,6 +58,12 @@ public sealed class OverlaySettings
     /// </summary>
     public bool HideFromScreenCapture { get; set; }
 
+    /// <summary>
+    /// Keeps the status bar and the panel above the windows of other applications. Off, they can be
+    /// covered like any window, and come to the front when the panel is called up.
+    /// </summary>
+    public bool AlwaysOnTop { get; set; } = true;
+
     /// <summary>Display device name (e.g. \\.\DISPLAY2); null selects the primary monitor.</summary>
     public string? Monitor { get; set; }
 

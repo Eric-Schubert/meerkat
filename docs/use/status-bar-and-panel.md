@@ -29,6 +29,9 @@ All of them are changed on the *Shortcuts* page of the settings.
   of it is the monitor Meerkat appears on from then on, as if chosen in the settings.
 - The gear beside the handle opens the settings. Like the handle, it is faint until the pointer is
   on the bar.
+- The pin beside the gear says whether Meerkat stays in front of other windows. Click it to let
+  them cover the status bar and the panel, and again to keep both in front. The hotkey for the
+  panel brings Meerkat forward either way. The same switch is in the settings under *General*.
 
 ## The panel
 
@@ -42,7 +45,7 @@ Opening the panel and hiding Meerkat are also available from the tray icon.
 
 ## Everything the shell does
 
-- *Status bar*: always on top. It names the widgets that report a problem, and nothing else while
+- *Status bar*: on top of other windows unless its pin is taken out. It names the widgets that report a problem, and nothing else while
   there is one. While every widget is fine it says *All good* in green, and *Nothing watched* beside
   a grey logo while no widget reports at all. With the pointer on it, it shows one chip per widget.
   *Always show all sources* in the settings keeps them all in view. A click opens the panel without taking the

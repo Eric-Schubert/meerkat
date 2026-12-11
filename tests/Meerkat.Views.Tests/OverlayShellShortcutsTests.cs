@@ -20,6 +20,7 @@ public sealed class OverlayShellShortcutsTests : IDisposable
 {
     private readonly UpdateTestContext _updates = new();
     private readonly FakeShortcuts _shortcuts = new();
+    private readonly StatusBarViewModel _statusBar = new();
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "Meerkat.Tests", Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -75,6 +76,24 @@ public sealed class OverlayShellShortcutsTests : IDisposable
         Headless.Settle();
     }
 
+    [Fact]
+    public Task ThePin_ChangesWhetherMeerkatStaysInFront_AndTheSettingsKeepIt() => Headless.Run(async () =>
+    {
+        var shell = CreateShell(new ShortcutWidget("first"));
+        await shell.StartAsync();
+        Assert.True(_statusBar.IsPinned);
+
+        _statusBar.TogglePinCommand.Execute(null);
+
+        Assert.False(_statusBar.IsPinned);
+        Assert.False(_updates.Settings.Current.AlwaysOnTop);
+
+        _statusBar.TogglePinCommand.Execute(null);
+
+        Assert.True(_statusBar.IsPinned);
+        Assert.True(_updates.Settings.Current.AlwaysOnTop);
+    });
+
     private OverlayShell CreateShell(params IOverlayWidget[] widgets)
     {
         // Until a first widget runs the panel has no tab, which Avalonia complains about. That is how the
@@ -92,7 +111,7 @@ public sealed class OverlayShellShortcutsTests : IDisposable
         return new OverlayShell(
             _updates.Settings,
             state,
-            new StatusBarViewModel(),
+            _statusBar,
             new PanelViewModel { Update = _updates.ViewModel },
             new OverlayCommands(errorLog),
             reports,
