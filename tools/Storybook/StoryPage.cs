@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -35,6 +36,16 @@ internal sealed partial class StoryPage
         ("Disabled", [":disabled"], false),
     ];
 
+    private static readonly (string Part, IBrush Colour)[] CodeColours =
+    [
+        ("comment", Brush.Parse("#FF6B7280")),
+        ("tag", Brush.Parse("#FFF0A35E")),
+        ("name", Brush.Parse("#FFE5C07B")),
+        ("value", Brush.Parse("#FF98C379")),
+    ];
+
+    private static readonly IBrush CodeText = Brush.Parse("#FFD7DAE0");
+
     private readonly Control _page;
     private readonly Action<ThemeVariant> _setLook;
     private readonly StackPanel _content;
@@ -43,6 +54,9 @@ internal sealed partial class StoryPage
     private StoryGroup? _group;
     private Component? _component;
     private int _drawn;
+
+    // The look that was chosen last. The buttons are not asked: when one is switched on, the one before it is not yet off.
+    private string _look = "Both";
 
     private StoryPage(IReadOnlyList<StoryGroup> groups, Action<ThemeVariant> setLook)
     {
@@ -58,6 +72,7 @@ internal sealed partial class StoryPage
             {
                 if (((RadioButton)sender!).IsChecked == true)
                 {
+                    _look = look;
                     _setLook(look == "Light" ? ThemeVariant.Light : ThemeVariant.Dark);
                     Draw();
                 }
@@ -70,19 +85,42 @@ internal sealed partial class StoryPage
                 Named<Control>(_page, view).IsVisible = ((RadioButton)sender!).IsChecked == true;
         }
 
-        _xaml.TextChanged += (_, _) => Draw();
-        Named<Button>(_page, "Reset").Click += (_, _) => _xaml.Text = Original;
-
-        var copy = Named<Button>(_page, "Copy");
-        copy.Click += async (_, _) =>
+        // Drawing reads the XAML anew, which takes a moment; while it is being typed, that waits for a pause.
+        var pause = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        pause.Tick += (_, _) =>
         {
-            if (TopLevel.GetTopLevel(_page)?.Clipboard is { } clipboard)
+            pause.Stop();
+            Draw();
+        };
+        _xaml.TextChanged += (_, _) =>
+        {
+            Colour(_xaml.Text ?? string.Empty);
+            pause.Stop();
+            if (_xaml.Text == Original)
             {
-                await clipboard.SetTextAsync(_xaml.Text);
-                copy.Content = "Copied";
-                DispatcherTimer.RunOnce(() => copy.Content = "Copy XAML", TimeSpan.FromSeconds(1.5));
+                Draw();
+            }
+            else
+            {
+                pause.Start();
             }
         };
+        Named<Button>(_page, "Reset").Click += (_, _) => _xaml.Text = Original;
+
+        // The XAML is copied from the bar at the top and from the corner of the box it stands in.
+        foreach (var copy in new[] { Named<Button>(_page, "Copy"), Named<Button>(_page, "CopyCode") })
+        {
+            var says = copy.Content;
+            copy.Click += async (_, _) =>
+            {
+                if (TopLevel.GetTopLevel(_page)?.Clipboard is { } clipboard)
+                {
+                    await clipboard.SetTextAsync(_xaml.Text);
+                    copy.Content = "Copied";
+                    DispatcherTimer.RunOnce(() => copy.Content = says, TimeSpan.FromSeconds(1.5));
+                }
+            };
+        }
 
         Fill(groups);
 
@@ -103,8 +141,6 @@ internal sealed partial class StoryPage
     }
 
     private string? Original => _component?.Xaml ?? _group?.Xaml;
-
-    private bool BothLooks => Named<RadioButton>(_page, "Both").IsChecked == true;
 
     /// <param name="groups">The groups of components to show.</param>
     /// <param name="setLook">Sets the look of the whole page.</param>
@@ -183,7 +219,18 @@ internal sealed partial class StoryPage
         Named<TextBlock>(_page, "Key").Text = component?.Key;
         Named<TextBlock>(_page, "Heading").Text = component?.Name ?? group.Title;
         var summary = Named<TextBlock>(_page, "Summary");
-        summary.Text = component is null ? group.Summary : component.Summary;
+        var said = Stories.Sentences(component is null ? group.Notes : component.Summary);
+        summary.Text = component is null ? group.Summary : said.FirstOrDefault();
+        var rules = Named<StackPanel>(_page, "Rules");
+        rules.Children.Clear();
+        foreach (var sentence in said)
+        {
+            var rule = Parse(Chrome.Rule);
+            Named<TextBlock>(rule, "Text").Text = sentence;
+            rules.Children.Add(rule);
+        }
+
+        Named<StackPanel>(_page, "RulesView").IsVisible = said.Count > 0;
         summary.IsVisible = !string.IsNullOrEmpty(summary.Text);
         Named<TextBlock>(_page, "Notes").Text = group.Notes;
 
@@ -233,8 +280,12 @@ internal sealed partial class StoryPage
     {
         var box = Parse(Chrome.Box);
         Named<TextBlock>(box, "Title").Text = title;
-        ThemeVariant[] looks = BothLooks ? [ThemeVariant.Dark, ThemeVariant.Light]
-            : [Named<RadioButton>(_page, "Light").IsChecked == true ? ThemeVariant.Light : ThemeVariant.Dark];
+        ThemeVariant[] looks = _look switch
+        {
+            "Light" => [ThemeVariant.Light],
+            "Dark" => [ThemeVariant.Dark],
+            _ => [ThemeVariant.Dark, ThemeVariant.Light],
+        };
         foreach (var look in looks)
         {
             var stage = (ThemeVariantScope)Parse(Chrome.Stage);
@@ -362,6 +413,28 @@ internal sealed partial class StoryPage
         }
     }
 
+    /// <summary>Writes the XAML in the colours of its parts, below the box it is typed into.</summary>
+    private void Colour(string xaml)
+    {
+        var code = Named<TextBlock>(_page, "Code");
+        var inlines = new InlineCollection();
+        var at = 0;
+        foreach (Match part in CodeParts().Matches(xaml))
+        {
+            if (part.Index > at)
+            {
+                inlines.Add(new Run(xaml[at..part.Index]) { Foreground = CodeText });
+            }
+
+            var colour = CodeColours.First(known => part.Groups[known.Part].Success).Colour;
+            inlines.Add(new Run(part.Value) { Foreground = colour });
+            at = part.Index + part.Length;
+        }
+
+        inlines.Add(new Run(xaml[at..]) { Foreground = CodeText });
+        code.Inlines = inlines;
+    }
+
     private static string Colour(ISolidColorBrush brush)
     {
         var colour = brush.Color;
@@ -395,6 +468,9 @@ internal sealed partial class StoryPage
 
     // Radio buttons of one name are one choice wherever they stand, so what is drawn gets a name of its own.
     private string Apart(string xaml) => GroupName().Replace(xaml, $"GroupName=\"$1-{++_drawn}\"");
+
+    [GeneratedRegex(@"(?<comment><!--.*?-->)|(?<tag></?[A-Za-z][\w.:]*)|(?<name>[A-Za-z][\w.:]*)(?==)|(?<value>""[^""]*"")", RegexOptions.Singleline)]
+    private static partial Regex CodeParts();
 
     [GeneratedRegex(@"^\s*<[A-Za-z]+")]
     private static partial Regex FirstElement();
