@@ -63,8 +63,7 @@ public partial class StatusBarWindow : Window
         _overlayWindows = overlayWindows;
         InitializeComponent();
 
-        // A dock is kept above other windows, out of the lists of windows and on every virtual desktop.
-        X11Properties.SetNetWmWindowType(this, X11NetWmWindowType.Dock);
+        ApplyWindowType();
 
         Bar.SizeChanged += (_, _) => OnBarSizeChanged();
         Group.SizeChanged += (_, _) => ApplyPlacement();
@@ -575,6 +574,38 @@ public partial class StatusBarWindow : Window
 
     // The handle the system knows the window by; a window that was closed has none.
     private nint? Handle => TryGetPlatformHandle()?.Handle;
+
+    // The pin was put in or taken out: the system is told, as it is when the window is shown.
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != TopmostProperty)
+        {
+            return;
+        }
+
+        ApplyWindowType();
+        if (!IsVisible || !OperatingSystem.IsLinux())
+        {
+            Configure();
+            return;
+        }
+
+        // Under X11 the window manager reads the type of a window when the window appears, and not
+        // again: the bar is taken away and shown anew. The window manager also clears what it was asked
+        // for a window once that is gone, some time after, so it is asked once more when that is over.
+        Hide();
+        Reveal();
+        DispatcherTimer.RunOnce(Configure, RemapDelay);
+    }
+
+    private static readonly TimeSpan RemapDelay = TimeSpan.FromMilliseconds(150);
+
+    // A dock is kept above other windows, out of the lists of windows and on every virtual desktop,
+    // whatever else is asked for it. A bar that may be covered is therefore a window like any other;
+    // the lists and the desktops are then seen to by what the platform asks for.
+    private void ApplyWindowType() =>
+        X11Properties.SetNetWmWindowType(this, Topmost ? X11NetWmWindowType.Dock : X11NetWmWindowType.Normal);
 
     private void Configure()
     {

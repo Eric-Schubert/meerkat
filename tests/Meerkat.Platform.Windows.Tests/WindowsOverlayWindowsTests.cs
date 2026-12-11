@@ -35,6 +35,14 @@ public sealed class WindowsOverlayWindowsTests : IDisposable
     }
 
     [Fact]
+    public void AWindowThatMayBeCovered_IsNotKeptAbove_AndStillInNoListOfWindows()
+    {
+        _windows.Configure(_window, OverlayWindowKind.StatusBar, above: false);
+
+        Assert.Equal(ToolWindow | NoActivate, Style() & (ToolWindow | NoActivate | Topmost));
+    }
+
+    [Fact]
     public void ClickableArea_IsWhatTheRectanglesCover()
     {
         _windows.SetClickableArea(_window, [new PixelRectangle(500, 10, 280, 40), new PixelRectangle(400, 56, 380, 90)]);
