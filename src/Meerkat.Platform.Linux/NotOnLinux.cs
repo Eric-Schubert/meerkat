@@ -59,7 +59,7 @@ internal sealed class SystemAnimationsAlwaysOn : ISystemAnimations
 /// </summary>
 internal sealed class PlainOverlayWindows : IOverlayWindows
 {
-    public void Configure(nint window, OverlayWindowKind kind)
+    public void Configure(nint window, OverlayWindowKind kind, bool above = true)
     {
     }
 

@@ -47,6 +47,23 @@ public sealed class X11OverlayWindowsTests : IDisposable
     }
 
     [Fact]
+    public void AWindowThatMayBeCovered_IsNotKeptAbove_AndStillInNoListOfWindows()
+    {
+        if (_windows is null)
+        {
+            return;
+        }
+
+        _windows.Configure(_window, OverlayWindowKind.StatusBar, above: false);
+        XSync(_display, 0);
+
+        var states = Property("_NET_WM_STATE");
+        Assert.DoesNotContain(Atom("_NET_WM_STATE_ABOVE"), states);
+        Assert.Contains(Atom("_NET_WM_STATE_SKIP_TASKBAR"), states);
+        Assert.Contains(Atom("_NET_WM_STATE_STICKY"), states);
+    }
+
+    [Fact]
     public void StatusBar_StaysOnTopInNoListOfWindowsOnEveryDesktop_AndRefusesTheKeyboard()
     {
         if (_windows is null)

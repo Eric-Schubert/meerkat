@@ -443,6 +443,73 @@ public class StatusBarWindowTests
         window.Close();
     });
 
+    [Fact]
+    public Task ThePinOnTheBar_AsksWhetherMeerkatStaysInFront_AndOpensNothing() => Headless.Run(() =>
+    {
+        var window = Show(Report("Docker", "4", WidgetSeverity.Ok));
+        var viewModel = (StatusBarViewModel)window.DataContext!;
+        var pin = window.FindControl<Border>("Pin")!;
+        var gear = window.FindControl<Border>("Gear")!;
+        var (toggled, settings, panel) = (0, 0, 0);
+        viewModel.PinToggleRequested += (_, _) => toggled++;
+        viewModel.SettingsRequested += (_, _) => settings++;
+        viewModel.PanelToggleRequested += (_, _) => panel++;
+        string Sign() => Assert.Single(pin.All<TextBlock>(), text => text.IsVisible).Text!;
+
+        // It stands right before the gear, faint like it, and has no tip that could take the press.
+        Assert.Null(ToolTip.GetTip(pin));
+        Assert.Equal(0.5, pin.Opacity);
+        var pinEnd = pin.TranslatePoint(new Point(pin.Bounds.Width, 0), window)!.Value.X;
+        Assert.InRange(gear.TranslatePoint(default, window)!.Value.X - pinEnd, 0, 4);
+
+        // In front is where Meerkat starts: the pin is in.
+        Assert.True(viewModel.IsPinned);
+        Assert.Equal("\uE840", Sign());
+        Picture(window, "pin-in");
+
+        var middle = pin.TranslatePoint(new Point(pin.Bounds.Width / 2, pin.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(middle, RawInputModifiers.None);
+        window.MouseDown(middle, MouseButton.Left, RawInputModifiers.None);
+        window.MouseUp(middle, MouseButton.Left, RawInputModifiers.None);
+        Headless.Settle();
+        Assert.Equal((1, 0, 0), (toggled, settings, panel));
+
+        // What it shows is what it is told, and the bar is as wide as before.
+        var width = window.FindControl<Button>("Bar")!.Bounds.Width;
+        viewModel.IsPinned = false;
+        Headless.Settle();
+        Assert.Equal("\uE718", Sign());
+        Assert.Equal(width, window.FindControl<Button>("Bar")!.Bounds.Width);
+        Picture(window, "pin-out");
+
+        // A press that is dragged off the pin is taken back.
+        var beside = window.FindControl<Button>("Bar")!.TranslatePoint(new Point(12, 8), window)!.Value;
+        window.MouseDown(middle, MouseButton.Left, RawInputModifiers.None);
+        window.MouseMove(beside, RawInputModifiers.None);
+        window.MouseUp(beside, MouseButton.Left, RawInputModifiers.None);
+        Headless.Settle();
+        Assert.Equal((1, 0, 0), (toggled, settings, panel));
+        window.Close();
+    });
+
+    [Fact]
+    public Task TheBar_TellsTheSystemWhetherItStaysAboveOtherWindows() => Headless.Run(() =>
+    {
+        var viewModel = new StatusBarViewModel();
+        viewModel.Update([Report("Docker", "4", WidgetSeverity.Ok)], Now, "Ctrl+Alt+Space", null);
+        var system = new NoOverlayWindows();
+        var window = new StatusBarWindow(system) { DataContext = viewModel };
+        window.SetWorkingArea(WorkingArea);
+        window.Reveal();
+        Headless.Settle();
+        Assert.True(system.Above);
+
+        window.Topmost = false;
+        window.Reveal();
+        Assert.False(system.Above);
+        window.Close();
+    });
+
     // Set MEERKAT_PICTURES to a folder to see what the tests see.
     private static void Picture(Window window, string name)
     {

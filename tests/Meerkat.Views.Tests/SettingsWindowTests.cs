@@ -98,6 +98,23 @@ public sealed class SettingsWindowTests : IDisposable
     });
 
     [Fact]
+    public Task GeneralPage_OffersToKeepMeerkatInFront_WhichItIsUntilSwitchedOff() => Headless.Run(() =>
+    {
+        var (window, viewModel) = Show();
+        var applied = 0;
+        viewModel.Applied += (_, _) => applied++;
+        var front = window.FindControl<ToggleButton>("AlwaysOnTop")!;
+        Assert.Contains("Keep Meerkat in front", Texts(window));
+        Assert.True(front.IsChecked);
+
+        window.Click(front);
+
+        Assert.False(_updates.Settings.Current.AlwaysOnTop);
+        Assert.Equal(1, applied);
+        window.Close();
+    });
+
+    [Fact]
     public Task GeneralPage_OffersToHideMeerkatFromScreenCapture_WhereThatCanBeDone() => Headless.Run(() =>
     {
         var (window, viewModel) = Show();

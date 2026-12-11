@@ -22,9 +22,10 @@ public interface IOverlayWindows
 {
     /// <summary>
     /// Tells the system what kind of window this is. To be called once the window has its handle, and
-    /// again whenever it is shown: some systems forget it while a window is hidden.
+    /// again whenever it is shown: some systems forget it while a window is hidden. A window that is
+    /// not to stay above the others is told so here, where the system is asked to keep it there.
     /// </summary>
-    void Configure(nint window, OverlayWindowKind kind);
+    void Configure(nint window, OverlayWindowKind kind, bool above = true);
 
     /// <summary>
     /// Limits where the window takes the pointer to these rectangles, in pixels from its top left corner.

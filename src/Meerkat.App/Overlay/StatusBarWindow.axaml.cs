@@ -48,7 +48,7 @@ public partial class StatusBarWindow : Window
     private PixelPoint? _dragStartCursor;
     private Point _dragGrab;
     private bool _hasMoved;
-    private bool _isGearPressed;
+    private Border? _pressedButton;
 
     private Control? _menuCardElement;
     private AlertCardViewModel? _menuCard;
@@ -63,8 +63,7 @@ public partial class StatusBarWindow : Window
         _overlayWindows = overlayWindows;
         InitializeComponent();
 
-        // A dock is kept above other windows, out of the lists of windows and on every virtual desktop.
-        X11Properties.SetNetWmWindowType(this, X11NetWmWindowType.Dock);
+        ApplyWindowType();
 
         Bar.SizeChanged += (_, _) => OnBarSizeChanged();
         Group.SizeChanged += (_, _) => ApplyPlacement();
@@ -76,9 +75,12 @@ public partial class StatusBarWindow : Window
         Grip.PointerReleased += OnGripReleased;
         Grip.PointerCaptureLost += (_, _) => EndDrag();
 
-        Gear.PointerPressed += OnGearPressed;
-        Gear.PointerReleased += OnGearReleased;
-        Gear.PointerCaptureLost += (_, _) => _isGearPressed = false;
+        foreach (var button in new[] { Gear, Pin })
+        {
+            button.PointerPressed += OnBarButtonPressed;
+            button.PointerReleased += OnBarButtonReleased;
+            button.PointerCaptureLost += (_, _) => _pressedButton = null;
+        }
 
         Collapsing.SetMoves(this, animations is null ? null : () => animations.AreEnabled);
         Bar.PointerEntered += (_, _) => OnPointerOnBar(true);
@@ -444,34 +446,44 @@ public partial class StatusBarWindow : Window
         CardMenu.IsOpen = false;
     }
 
-    // The press is kept from the bar, as that on the grip is: a click on the gear opens the settings and not the panel.
-    private void OnGearPressed(object? sender, PointerPressedEventArgs e)
+    // The press is kept from the bar, as that on the grip is: a click on the gear opens the settings and
+    // one on the pin changes whether Meerkat stays in front, and neither opens the panel.
+    private void OnBarButtonPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(Gear).Properties.IsLeftButtonPressed)
+        if (sender is not Border button || !e.GetCurrentPoint(button).Properties.IsLeftButtonPressed)
         {
             return;
         }
 
         e.Handled = true;
-        e.Pointer.Capture(Gear);
+        e.Pointer.Capture(button);
         _unfoldTimer.Stop();
-        _isGearPressed = true;
+        _pressedButton = button;
     }
 
-    // A click is a press that is let go of on the gear; one that was dragged off it is taken back.
-    private void OnGearReleased(object? sender, PointerReleasedEventArgs e)
+    // A click is a press that is let go of where it began; one that was dragged off it is taken back.
+    private void OnBarButtonReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!_isGearPressed)
+        if (_pressedButton is not { } button || button != sender)
         {
             return;
         }
 
-        _isGearPressed = false;
+        _pressedButton = null;
         e.Handled = true;
         e.Pointer.Capture(null);
-        if (new Rect(Gear.Bounds.Size).Contains(e.GetPosition(Gear)) && DataContext is StatusBarViewModel bar)
+        if (!new Rect(button.Bounds.Size).Contains(e.GetPosition(button)) || DataContext is not StatusBarViewModel bar)
+        {
+            return;
+        }
+
+        if (button == Gear)
         {
             bar.OpenSettingsCommand.Execute(null);
+        }
+        else
+        {
+            bar.TogglePinCommand.Execute(null);
         }
     }
 
@@ -563,11 +575,43 @@ public partial class StatusBarWindow : Window
     // The handle the system knows the window by; a window that was closed has none.
     private nint? Handle => TryGetPlatformHandle()?.Handle;
 
+    // The pin was put in or taken out: the system is told, as it is when the window is shown.
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != TopmostProperty)
+        {
+            return;
+        }
+
+        ApplyWindowType();
+        if (!IsVisible || !OperatingSystem.IsLinux())
+        {
+            Configure();
+            return;
+        }
+
+        // Under X11 the window manager reads the type of a window when the window appears, and not
+        // again: the bar is taken away and shown anew. The window manager also clears what it was asked
+        // for a window once that is gone, some time after, so it is asked once more when that is over.
+        Hide();
+        Reveal();
+        DispatcherTimer.RunOnce(Configure, RemapDelay);
+    }
+
+    private static readonly TimeSpan RemapDelay = TimeSpan.FromMilliseconds(150);
+
+    // A dock is kept above other windows, out of the lists of windows and on every virtual desktop,
+    // whatever else is asked for it. A bar that may be covered is therefore a window like any other;
+    // the lists and the desktops are then seen to by what the platform asks for.
+    private void ApplyWindowType() =>
+        X11Properties.SetNetWmWindowType(this, Topmost ? X11NetWmWindowType.Dock : X11NetWmWindowType.Normal);
+
     private void Configure()
     {
         if (Handle is { } handle)
         {
-            _overlayWindows.Configure(handle, OverlayWindowKind.StatusBar);
+            _overlayWindows.Configure(handle, OverlayWindowKind.StatusBar, Topmost);
         }
     }
 

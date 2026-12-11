@@ -112,6 +112,7 @@ public sealed class OverlayShell(
         };
         statusBar.PanelToggleRequested += (_, _) => TogglePanel();
         statusBar.SettingsRequested += (_, _) => OpenSettings();
+        statusBar.PinToggleRequested += (_, _) => TogglePin();
         statusBar.WidgetRequested += (_, widgetId) =>
         {
             // What the shell itself reports is put right in the settings.
@@ -761,6 +762,31 @@ public sealed class OverlayShell(
         }
     }
 
+    private void TogglePin()
+    {
+        var pinned = !settings.Current.AlwaysOnTop;
+
+        // Settings that are open show the switch and write it: they are told, and do the rest. They
+        // would otherwise put the old value back with the next change.
+        if (_settingsWindow?.DataContext is SettingsViewModel openSettings)
+        {
+            openSettings.AlwaysOnTop = pinned;
+            return;
+        }
+
+        settings.Current.AlwaysOnTop = pinned;
+        try
+        {
+            settings.Save();
+        }
+        catch (Exception exception)
+        {
+            errorLog.Write("Saving whether Meerkat stays in front failed", exception);
+        }
+
+        ApplySettings();
+    }
+
     private void ToggleVisibility()
     {
         if (_statusBarWindow is null)
@@ -1087,9 +1113,12 @@ public sealed class OverlayShell(
         captureExclusion.SetEnabled(current.HideFromScreenCapture);
         _statusBarWindow.BarOpacity = Math.Clamp(current.Opacity, MinimumOpacity, 1.0);
         statusBar.AlwaysShowAllSources = current.AlwaysShowAllSources;
+        statusBar.IsPinned = current.AlwaysOnTop;
+        _statusBarWindow.Topmost = current.AlwaysOnTop;
         ApplyLook();
         if (_panelWindow is not null)
         {
+            _panelWindow.Topmost = current.AlwaysOnTop;
             _panelWindow.BarOpacity = _statusBarWindow.BarOpacity;
         }
 

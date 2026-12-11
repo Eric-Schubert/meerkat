@@ -420,6 +420,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _hideFromScreenCapture;
 
     [ObservableProperty]
+    private bool _alwaysOnTop;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCheckForUpdatesAutomaticallyChanged))]
     private bool _checkForUpdatesAutomatically;
 
@@ -569,6 +572,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _selectedMonitor = monitors.FirstOrDefault(option => option.DeviceName == current.Monitor) ?? monitors[0];
         _startWithWindows = autostart?.IsEnabled ?? false;
         _hideFromScreenCapture = current.HideFromScreenCapture;
+        _alwaysOnTop = current.AlwaysOnTop;
         _checkForUpdatesAutomatically = current.Updates.CheckAutomatically;
         _downloadUpdatesInBackground = current.Updates.DownloadInBackground;
         _selectedChannel = Channels.First(option => option.Channel == current.Updates.Channel);
@@ -774,6 +778,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string AutostartInfo => "If you move Meerkat afterwards, switch this off and on again.";
 
+    public string AlwaysOnTopInfo => "Off: other windows can cover the status bar and the panel. The pin on the bar is the same switch.";
+
     public string ScreenCaptureInfo => "You still see it. Calls, recordings and your own screenshots don't.";
 
     public string OpacityInfo => "Lower lets what is behind the status bar shine through. The panel is always opaque.";
@@ -879,6 +885,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnHideFromScreenCaptureChanged(bool value) => Apply();
 
+    partial void OnAlwaysOnTopChanged(bool value) => Apply();
+
     partial void OnCheckForUpdatesAutomaticallyChanged(bool value) => Apply(updates: true);
 
     partial void OnDownloadUpdatesInBackgroundChanged(bool value) => Apply(updates: true);
@@ -967,6 +975,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             current.Look = Look;
             current.Opacity = Opacity;
             current.HideFromScreenCapture = HideFromScreenCapture;
+            current.AlwaysOnTop = AlwaysOnTop;
             current.Monitor = SelectedMonitor.DeviceName;
             current.DisabledWidgets = AbsentWidgets.KeepChosen(
                 current.DisabledWidgets,

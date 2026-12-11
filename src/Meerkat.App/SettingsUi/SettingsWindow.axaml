@@ -609,6 +609,9 @@
                                         <local:SettingRow Title="Hide Meerkat from screen sharing" Hint="{Binding ScreenCaptureInfo}" IsVisible="{Binding CanHideFromScreenCapture}">
                                             <ToggleButton Name="HideFromScreenCapture" Theme="{StaticResource Switch}" IsChecked="{Binding HideFromScreenCapture}" />
                                         </local:SettingRow>
+                                        <local:SettingRow Title="Keep Meerkat in front" Hint="{Binding AlwaysOnTopInfo}">
+                                            <ToggleButton Name="AlwaysOnTop" Theme="{StaticResource Switch}" IsChecked="{Binding AlwaysOnTop}" />
+                                        </local:SettingRow>
                                         <local:SettingRow Title="Monitor" Hint="{Binding MonitorInfo}">
                                             <ComboBox Width="220"
                                                       ItemsSource="{Binding Monitors}"

@@ -62,7 +62,7 @@ internal sealed class MacOverlayWindows : IOverlayWindows, IPointerPosition, IDi
         }
     }
 
-    public void Configure(nint window, OverlayWindowKind kind)
+    public void Configure(nint window, OverlayWindowKind kind, bool above = true)
     {
         var nsWindow = WindowOf(window);
         if (nsWindow == 0)

@@ -24,9 +24,10 @@ internal sealed class X11OverlayWindows : IOverlayWindows, IPointerPosition, IDi
     private const nint CardinalType = 6;
     private static readonly nint AllDesktops = unchecked((nint)0xFFFFFFFFu);
 
+    private const string Above = "_NET_WM_STATE_ABOVE";
+
     private static readonly string[] States =
     [
-        "_NET_WM_STATE_ABOVE",
         "_NET_WM_STATE_SKIP_TASKBAR",
         "_NET_WM_STATE_SKIP_PAGER",
         "_NET_WM_STATE_STICKY",
@@ -66,13 +67,13 @@ internal sealed class X11OverlayWindows : IOverlayWindows, IPointerPosition, IDi
         }
     }
 
-    public void Configure(nint window, OverlayWindowKind kind)
+    public void Configure(nint window, OverlayWindowKind kind, bool above = true)
     {
         lock (_gate)
         {
             if (!_isClosed)
             {
-                ConfigureOpen(window, kind);
+                ConfigureOpen(window, kind, above);
             }
         }
     }
@@ -138,7 +139,7 @@ internal sealed class X11OverlayWindows : IOverlayWindows, IPointerPosition, IDi
         }
     }
 
-    private void ConfigureOpen(nint window, OverlayWindowKind kind)
+    private void ConfigureOpen(nint window, OverlayWindowKind kind, bool above)
     {
         if (window == 0)
         {
@@ -150,7 +151,8 @@ internal sealed class X11OverlayWindows : IOverlayWindows, IPointerPosition, IDi
             RefuseKeyboard(window);
         }
 
-        var states = States.Select(name => XInternAtom(_display, name, onlyIfExists: 0)).ToArray();
+        var names = above ? States.Prepend(Above) : States;
+        var states = names.Select(name => XInternAtom(_display, name, onlyIfExists: 0)).ToArray();
         if (IsShown(window))
         {
             // A window that is shown is changed by asking the window manager.
@@ -158,6 +160,11 @@ internal sealed class X11OverlayWindows : IOverlayWindows, IPointerPosition, IDi
             foreach (var atom in states)
             {
                 SendToWindowManager(window, state, 1, atom, 0, SourceIsPager);
+            }
+
+            if (!above)
+            {
+                SendToWindowManager(window, state, 0, XInternAtom(_display, Above, onlyIfExists: 0), 0, SourceIsPager);
             }
 
             SendToWindowManager(window, XInternAtom(_display, "_NET_WM_DESKTOP", 0), AllDesktops, SourceIsPager, 0, 0);
