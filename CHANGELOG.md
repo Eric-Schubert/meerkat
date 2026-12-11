@@ -11,6 +11,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- The status bar can be dragged onto another monitor (#258). Dragged by its handle over the edge of
+  the screen, it goes on to the monitor the pointer is on. Where it is let go is the monitor Meerkat
+  appears on from then on, and what *Monitor* in the settings shows.
 - For plugins: an action and a list among the options of a widget, drawn by Meerkat like a switch
   or a choice, so that a plugin needs no section of its own for them (#261). A `WidgetActionOption`
   is something to press: a button such as "Test connection", which is busy while it runs and then
