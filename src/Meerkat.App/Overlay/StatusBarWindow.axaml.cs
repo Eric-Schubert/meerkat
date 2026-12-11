@@ -46,7 +46,7 @@ public partial class StatusBarWindow : Window
     private Size _barSize;
 
     private PixelPoint? _dragStartCursor;
-    private Point _dragStartBar;
+    private Point _dragGrab;
     private bool _hasMoved;
     private bool _isGearPressed;
 
@@ -487,7 +487,11 @@ public partial class StatusBarWindow : Window
         e.Pointer.Capture(Grip);
         _unfoldTimer.Stop();
         _dragStartCursor = GetCursor(e);
-        _dragStartBar = ScreenGeometry.BarTopLeft(_positionX, _positionY, ScreenGeometry.ToUnits(workingArea, DesktopScaling), _barSize);
+
+        // Where in the bar the pointer took it, in units: that is what stays the same on a monitor that
+        // is scaled differently, where the bar has another size in pixels.
+        var bar = ScreenGeometry.BarTopLeft(_positionX, _positionY, ScreenGeometry.ToUnits(workingArea, DesktopScaling), _barSize);
+        _dragGrab = InArea(_dragStartCursor.Value, workingArea) - bar;
         _hasMoved = false;
     }
 
@@ -499,29 +503,22 @@ public partial class StatusBarWindow : Window
         }
 
         var cursor = GetCursor(e);
-        var offset = new Point((cursor.X - start.X) / DesktopScaling, (cursor.Y - start.Y) / DesktopScaling);
-        if (offset == default && !_hasMoved)
+        if (cursor == start && !_hasMoved)
         {
             return;
         }
 
         _hasMoved = true;
 
-        // Over the edge of its monitor the bar goes on to the one the pointer is on. It is measured from
-        // there on, and from where the pointer is now, so that it stays under the pointer as it crosses.
+        // Over the edge of its monitor the bar goes on to the one the pointer is on, and stays under
+        // the pointer as it crosses, because it is placed by where the pointer took it.
         if (WorkingAreaAt?.Invoke(cursor) is { } entered && entered != workingArea)
         {
-            var bar = _dragStartBar + offset;
-            _dragStartBar = new Point(
-                bar.X + ((workingArea.X - entered.X) / DesktopScaling),
-                bar.Y + ((workingArea.Y - entered.Y) / DesktopScaling));
-            _dragStartCursor = cursor;
             _workingArea = workingArea = entered;
-            offset = default;
         }
 
         (_positionX, _positionY) = StatusBarPlacement.FromBarPosition(
-            _dragStartBar + offset,
+            InArea(cursor, workingArea) - _dragGrab,
             ScreenGeometry.ToUnits(workingArea, DesktopScaling),
             _barSize);
         ApplyPlacement();
@@ -558,6 +555,10 @@ public partial class StatusBarWindow : Window
 
     // The window moves under the pointer while it is dragged, so only the position on the screen says how far it went.
     private PixelPoint GetCursor(PointerEventArgs e) => this.PointToScreen(e.GetPosition(this));
+
+    // A point of the screen in units from the corner of a working area, as the bar is placed.
+    private Point InArea(PixelPoint point, PixelRect workingArea) =>
+        new((point.X - workingArea.X) / DesktopScaling, (point.Y - workingArea.Y) / DesktopScaling);
 
     // The handle the system knows the window by; a window that was closed has none.
     private nint? Handle => TryGetPlatformHandle()?.Handle;
