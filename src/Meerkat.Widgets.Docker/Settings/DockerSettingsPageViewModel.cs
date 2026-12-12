@@ -198,6 +198,12 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
     [ObservableProperty]
     private RefreshRate _refresh;
 
+    /// <summary>Whether the Docker of this computer is one of the systems the widget shows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAddMachine))]
+    [NotifyPropertyChangedFor(nameof(AddMachineHint))]
+    private bool _watchThisComputer;
+
     [ObservableProperty]
     private bool _scanLocalImages;
 
@@ -242,6 +248,7 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
         Distributions.Add(defaultOption);
         _selectedDistribution = settings.Distribution is { Length: > 0 } configured ? AddOption(configured) : defaultOption;
         _refresh = settings.Refresh;
+        _watchThisComputer = settings.WatchThisComputer;
 
         var security = settings.Security;
         _scanLocalImages = security.ScanLocalImages;
@@ -264,7 +271,13 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
         LocalScanner = new ScannerStatusViewModel(
             shells is null ? null : new TrivyScanner(shells.ForLocal(() => SelectedDistribution.Name)),
             () => ScanLocalImages = true);
-        _ = LocalScanner.DetectAsync();
+
+        // A computer that was taken off is not asked for anything, a scanner included.
+        if (WatchThisComputer)
+        {
+            _ = LocalScanner.DetectAsync();
+        }
+
         SetMachines(machines ?? []);
         _isLoading = false;
     }
@@ -305,7 +318,8 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
 
     public bool HasMachines => Machines.Count > 0;
 
-    public bool CanAddMachine => AvailableMachines.Count > 0;
+    /// <summary>This computer counts as something to add once it was taken off.</summary>
+    public bool CanAddMachine => AvailableMachines.Count > 0 || !WatchThisComputer;
 
     /// <summary>Says why there is nothing to add, where that is the case.</summary>
     public string? AddMachineHint => CanAddMachine ? null
@@ -372,6 +386,7 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
 
     public DockerWidgetSettings ToSettings() => new()
     {
+        WatchThisComputer = WatchThisComputer,
         Distribution = SelectedDistribution.Name,
         Refresh = Refresh,
         CustomListIntervalSeconds = _original.CustomListIntervalSeconds,
@@ -399,7 +414,7 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.PropertyName is nameof(SelectedDistribution) or nameof(Refresh) or nameof(ScanLocalImages) or nameof(SelectedThreshold)
+        if (e.PropertyName is nameof(WatchThisComputer) or nameof(SelectedDistribution) or nameof(Refresh) or nameof(ScanLocalImages) or nameof(SelectedThreshold)
             or nameof(OnlyFixable) or nameof(SkipOnBattery))
         {
             RaiseChanged();
@@ -425,6 +440,23 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
         RaiseChanged();
     }
 
+    /// <summary>Takes this computer off the widget: its Docker is no longer asked, so one that is missing is no error.</summary>
+    [RelayCommand]
+    private void RemoveThisComputer()
+    {
+        WatchThisComputer = false;
+        LocalScanner.Clear();
+    }
+
+    /// <summary>Puts this computer back, as it was before it was taken off.</summary>
+    [RelayCommand]
+    private void AddThisComputer()
+    {
+        IsPickerOpen = false;
+        WatchThisComputer = true;
+        _ = LocalScanner.DetectAsync();
+    }
+
     [RelayCommand]
     private void OpenMachinesPage() => _openMachinesPage?.Invoke();
 
@@ -444,7 +476,10 @@ public sealed partial class DockerSettingsPageViewModel : ObservableObject
     partial void OnSelectedDistributionChanged(DistributionOption value)
     {
         // Another distribution is another system as far as its programs go.
-        _ = LocalScanner.DetectAsync();
+        if (WatchThisComputer)
+        {
+            _ = LocalScanner.DetectAsync();
+        }
     }
 
     partial void OnDailyScanTimeChanged(string value)

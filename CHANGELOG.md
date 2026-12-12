@@ -21,6 +21,9 @@ The section of a version becomes the text of its GitHub release and is what Meer
 - The open panel can be moved: it has the handle of the status bar in its head, beside the gear.
   Drag it and the panel goes where the bar would, also onto another monitor, and the bar is there
   when the panel closes.
+- Docker: this computer can be taken off the widget like a machine, with *Remove* in the settings,
+  and added again with *+ Add a machine …*. A computer without Docker then reports no error, and
+  the widget shows the other machines only.
 
 ### Fixed
 

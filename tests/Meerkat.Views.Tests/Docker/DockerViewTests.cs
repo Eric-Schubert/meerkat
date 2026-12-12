@@ -36,6 +36,22 @@ public sealed class DockerViewTests
     });
 
     [Fact]
+    public Task WithoutThisComputerAndWithoutAMachine_ThePageSaysWhereOneIsAdded() => Headless.Run(() =>
+    {
+        var page = new Page();
+        var window = Headless.Show(page.View);
+        Assert.DoesNotContain(Headless.Visible<TextBlock>(window), text => text.Text == "No Docker to watch");
+
+        page.Settings.Update(new DockerWidgetSettings { WatchThisComputer = false });
+        Headless.Settle(window);
+
+        Assert.Empty(page.Widget.Sources);
+        Assert.Contains(Headless.Visible<TextBlock>(window), text => text.Text == "No Docker to watch");
+        Headless.Click(window, WithContent(window, "Open settings"));
+        Assert.Equal(1, page.Commands.OpenSettingsCalls);
+    });
+
+    [Fact]
     public Task AReadOnlySource_OffersNothingButItsLogs() => Headless.Run(() =>
     {
         var page = new Page(remote: true);
@@ -104,6 +120,34 @@ public sealed class DockerViewTests
     });
 
     [Fact]
+    public Task ThisComputer_IsTakenOffWithItsRemove_AndAddedAgainLikeAMachine() => Headless.Run(() =>
+    {
+        var model = new DockerSettingsPageViewModel(new DockerWidgetSettings());
+        var view = new DockerSettingsView { DataContext = model };
+        var window = Headless.Show(view);
+        var row = view.FindControl<Border>("ThisComputer")!;
+        var add = view.FindControl<Avalonia.Controls.Primitives.ToggleButton>("AddMachineButton")!;
+        Assert.True(row.IsEffectivelyVisible);
+        Assert.False(add.IsEffectivelyVisible);
+
+        Headless.Click(window, view.FindControl<Button>("RemoveThisComputer")!);
+        Headless.Settle(window);
+        Assert.False(model.WatchThisComputer);
+        Assert.False(row.IsEffectivelyVisible);
+        Assert.True(add.IsEffectivelyVisible);
+
+        Headless.Click(window, add);
+        var entry = Headless.Visible<Button>(window).Single(candidate =>
+            candidate.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "This computer"));
+        Headless.Click(window, entry);
+        Headless.Settle(window);
+
+        Assert.True(model.WatchThisComputer);
+        Assert.True(row.IsEffectivelyVisible);
+        Assert.False(model.IsPickerOpen);
+    });
+
+    [Fact]
     public Task ShowingTheSection_ChangesNothing() => Headless.Run(() =>
     {
         var settings = new DockerWidgetSettings { Refresh = RefreshRate.Economical, Distribution = "Debian", Machines = [new DockerMachineUse { MachineId = Build.Id, ScanImages = true }] };
@@ -136,9 +180,11 @@ public sealed class DockerViewTests
         var model = new DockerSettingsPageViewModel(settings, [Build]);
         var window = Headless.Show(new DockerSettingsView { DataContext = model }, height: 900);
 
+        // The first Remove is the one of this computer; the machine has its own among its options.
         Headless.Click(window, WithContent(window, "Edit"));
-        Headless.Click(window, WithContent(window, "Remove"));
+        Headless.Click(window, Headless.Visible<Button>(window).Last(button => button.Content as string == "Remove"));
         Assert.Empty(model.Machines);
+        Assert.True(model.WatchThisComputer);
 
         Headless.Click(window, WithContent(window, "Ignored vulnerabilities (1)"));
         Headless.Click(window, WithContent(window, "Restore"));

@@ -286,6 +286,47 @@ public class RemoteDockerTests
         await viewModel.StopAsync();
     }
 
+    [Fact]
+    public async Task ThisComputer_IsNotAskedOnceItWasTakenOff_AndComesBackFirst()
+    {
+        _local.ListFailure = new ContainerProviderException(ContainerFailureKind.LocalDockerNotInstalled, "docker ps -a", 127, "docker was not found.");
+        _settingsStore.Save("docker", new DockerWidgetSettings { WatchThisComputer = false });
+        var settings = new DockerSettingsSource(_settingsStore);
+        var viewModel = new DockerWidgetViewModel(_local, _overlayState, _overlayCommands, settings, TimeProvider.System, _ => new FakeContainerProvider());
+        viewModel.Start();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        // Nothing to watch is no error: the page says where a system is added.
+        Assert.Empty(viewModel.Sources);
+        Assert.True(viewModel.HasNoSources);
+        Assert.Equal(0, _local.ListCalls);
+        Assert.Null(viewModel.Status);
+        Assert.Empty(viewModel.Alerts);
+
+        var host = new DockerHost { Name = "a", Address = "a.example.com" };
+        settings.Update(new DockerWidgetSettings { WatchThisComputer = false, RemoteHosts = [host] });
+        await WaitUntilAsync(() => viewModel.Sources.Count == 1);
+        Assert.True(viewModel.Sources[0].IsRemote);
+        Assert.False(viewModel.HasNoSources);
+        Assert.Equal(0, _local.ListCalls);
+
+        settings.Update(new DockerWidgetSettings { RemoteHosts = [host] });
+        await WaitUntilAsync(() => viewModel.Sources.Count == 2);
+        Assert.Equal([false, true], viewModel.Sources.Select(source => source.IsRemote));
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        Assert.True(_local.ListCalls > 0);
+        Assert.Equal(WidgetSeverity.Error, viewModel.Status!.Severity);
+
+        settings.Update(new DockerWidgetSettings { WatchThisComputer = false });
+        await WaitUntilAsync(() => viewModel.Sources.Count == 0);
+        Assert.True(viewModel.HasNoSources);
+
+        // What it reported goes with it, once it has stopped.
+        await WaitUntilAsync(() => viewModel.Status is null);
+        Assert.Empty(viewModel.Alerts);
+        await viewModel.StopAsync();
+    }
+
     private DockerWidgetViewModel CreateWidget(FakeContainerProvider remote, DockerHost host)
     {
         _settingsStore.Save("docker", new DockerWidgetSettings { RemoteHosts = [host] });
