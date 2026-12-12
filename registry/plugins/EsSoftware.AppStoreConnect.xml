@@ -3,15 +3,17 @@
   <Id>EsSoftware.AppStoreConnect</Id>
   <Name>App Store Connect</Name>
   <Author>Eric Schubert</Author>
-  <Description>Tells what App Store Connect says about your apps: review results, TestFlight builds that fail or expire, and Xcode Cloud runs that fail. Uses an App Store Connect API key, which is kept in the keychain.</Description>
+  <Description>Tells what App Store Connect says about your apps: review results, TestFlight builds that fail or expire, and Xcode Cloud runs that fail. Uses an App Store Connect API key, which Meerkat keeps with an account.</Description>
   <Repository>https://github.com/Eric-Schubert/meerkat-mac-plugins</Repository>
   <Platforms>
     <Platform>macos</Platform>
+    <Platform>linux</Platform>
+    <Platform>windows</Platform>
   </Platforms>
   <Contracts>2</Contracts>
-  <Version>1.1.0</Version>
+  <Version>1.2.0</Version>
   <Download>
-    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.1.0/EsSoftware.AppStoreConnect.zip</Url>
-    <Sha256>6f5db57f91557eeb0899cdd63dd4eedcad695d820d1fb13b421cc74d6bfbbcb1</Sha256>
+    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.2.0/EsSoftware.AppStoreConnect.zip</Url>
+    <Sha256>c2ba360db9bc206c96c9b06bb404d9c6bdb881d8d32ebd8fe1486399174498cf</Sha256>
   </Download>
 </Plugin>
