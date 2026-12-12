@@ -54,6 +54,10 @@ the project it creates references the contracts in the version of `ContractVersi
 fails when the two differ. `./build/Test-Template.ps1` creates a plugin from it and builds it, and
 runs for every pull request.
 
+A release without a version suffix also starts the workflow of the website, which builds the
+pages, the documentation and the storybook from the new tag; see
+[Where the website gets its parts from](building.md#where-the-website-gets-its-parts-from).
+
 ## What the scanners say
 
 After the release is published, the job *Scan the downloads* sends what a user runs, the setup and
