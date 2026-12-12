@@ -11,6 +11,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Linux and macOS: Meerkat looks for new versions, as it does on Windows, and shows the hint, the dot
+  on the tray icon and the release notes. It does not install the new version there; it downloads
+  the archive or the disk image that fits your copy, verifies it, and puts it into your folder for
+  downloads. *Show the download* in the panel and on the *About* page brings you to it. Until now
+  the *About* page said there that only the single-file releases can update themselves, and a new
+  release was never mentioned.
 - For authors of plugins: a pull request that adds or changes an entry of the registry gets a
   report on the download the entry names, as a comment. It says whether the file is what the entry
   says, what is in it, what the plugin can do, where it is from, and whether Meerkat loads it; see
