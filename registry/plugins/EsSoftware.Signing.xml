@@ -9,9 +9,9 @@
     <Platform>macos</Platform>
   </Platforms>
   <Contracts>2</Contracts>
-  <Version>1.1.0</Version>
+  <Version>1.2.0</Version>
   <Download>
-    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.1.0/EsSoftware.Signing.zip</Url>
-    <Sha256>94250577fe943e013f360593cab7b3e327966f06ba18131a9f77fb7fd45c79d7</Sha256>
+    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.2.0/EsSoftware.Signing.zip</Url>
+    <Sha256>0d778526a39041a4b8695c78b02a8472c4d6f5af9287a8dac09aee42f0311c83</Sha256>
   </Download>
 </Plugin>

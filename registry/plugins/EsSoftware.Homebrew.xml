@@ -9,9 +9,9 @@
     <Platform>macos</Platform>
   </Platforms>
   <Contracts>2</Contracts>
-  <Version>1.1.0</Version>
+  <Version>1.2.0</Version>
   <Download>
-    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.1.0/EsSoftware.Homebrew.zip</Url>
-    <Sha256>96a2eff8015c6beed0828749866c69b70360238e91af6056c0c25da7c517f29d</Sha256>
+    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.2.0/EsSoftware.Homebrew.zip</Url>
+    <Sha256>ed4b1ce4e9b01ba802585af07b01c274285736d79a53aca3ebacd90efe416c23</Sha256>
   </Download>
 </Plugin>

@@ -7,11 +7,13 @@
   <Repository>https://github.com/Eric-Schubert/meerkat-mac-plugins</Repository>
   <Platforms>
     <Platform>macos</Platform>
+    <Platform>linux</Platform>
+    <Platform>windows</Platform>
   </Platforms>
   <Contracts>2</Contracts>
-  <Version>1.1.0</Version>
+  <Version>1.2.0</Version>
   <Download>
-    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.1.0/EsSoftware.Ports.zip</Url>
-    <Sha256>b724bef80a82effe3df809b2f84d82b95130dda01f6b3a0b752f2a06389ec61b</Sha256>
+    <Url>https://github.com/Eric-Schubert/meerkat-mac-plugins/releases/download/v1.2.0/EsSoftware.Ports.zip</Url>
+    <Sha256>39c859f8eeead46d8ea526978171756f4419946a6976d8fed3f9f123f95bb663</Sha256>
   </Download>
 </Plugin>
