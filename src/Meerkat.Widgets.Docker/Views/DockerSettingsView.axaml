@@ -112,10 +112,19 @@
         </StackPanel>
         <Border Classes="card">
             <StackPanel>
-                <!-- This computer is always there; what can be said about it here is whether it can scan. -->
-                <Border x:Name="ThisComputer" Classes="row">
+                <!-- This computer is there unless it was taken off; what can be said about it here is whether it can scan. -->
+                <Border x:Name="ThisComputer" Classes="row" IsVisible="{Binding WatchThisComputer}">
                     <StackPanel>
                         <DockPanel>
+                            <Button x:Name="RemoveThisComputer"
+                                    DockPanel.Dock="Right"
+                                    Theme="{StaticResource LinkButton}"
+                                    Content="Remove"
+                                    VerticalAlignment="Center"
+                                    Margin="12,0,0,0"
+                                    Foreground="{DynamicResource Overlay.Danger}"
+                                    ToolTip.Tip="Takes this computer off the Docker widget, for one that has no Docker. Add a machine brings it back."
+                                    Command="{Binding RemoveThisComputerCommand}" />
                             <Border DockPanel.Dock="Right" Classes="badge">
                                 <TextBlock Text="local" FontSize="11" FontFamily="{DynamicResource Overlay.MonoFont}" Foreground="{DynamicResource Overlay.TextMuted}" />
                             </Border>
@@ -249,23 +258,37 @@
                                         CornerRadius="6"
                                         Padding="4"
                                         MinWidth="220">
-                                    <ItemsControl ItemsSource="{Binding AvailableMachines}" Focusable="False">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Theme="{StaticResource PickerEntry}"
-                                                        Command="{Binding #Root.DataContext.AddMachineCommand}"
-                                                        CommandParameter="{Binding}">
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource Overlay.Text}" />
-                                                        <TextBlock Text="{Binding Destination}"
-                                                                   FontFamily="{DynamicResource Overlay.MonoFont}"
-                                                                   FontSize="10.5"
-                                                                   Foreground="{DynamicResource Overlay.TextMuted}" />
-                                                    </StackPanel>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <StackPanel>
+                                        <Button x:Name="AddThisComputer"
+                                                Theme="{StaticResource PickerEntry}"
+                                                Command="{Binding AddThisComputerCommand}"
+                                                IsVisible="{Binding !WatchThisComputer}">
+                                            <StackPanel>
+                                                <TextBlock Text="This computer" FontWeight="SemiBold" Foreground="{DynamicResource Overlay.Text}" />
+                                                <TextBlock Text="local"
+                                                           FontFamily="{DynamicResource Overlay.MonoFont}"
+                                                           FontSize="10.5"
+                                                           Foreground="{DynamicResource Overlay.TextMuted}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <ItemsControl ItemsSource="{Binding AvailableMachines}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Theme="{StaticResource PickerEntry}"
+                                                            Command="{Binding #Root.DataContext.AddMachineCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{DynamicResource Overlay.Text}" />
+                                                            <TextBlock Text="{Binding Destination}"
+                                                                       FontFamily="{DynamicResource Overlay.MonoFont}"
+                                                                       FontSize="10.5"
+                                                                       Foreground="{DynamicResource Overlay.TextMuted}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </Border>
                             </Popup>
                         </Panel>

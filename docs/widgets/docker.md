@@ -37,6 +37,12 @@ allowed to use Docker without `sudo`.
 and *Economical* every 15. Other machines are asked less often on their own, every 10, 20 or 60
 seconds, because every request opens an SSH connection.
 
+## A computer without Docker
+
+Where this computer has no Docker, take it off: *Remove* next to *This computer* in the settings of
+the widget. Meerkat then no longer asks for a Docker here, so none that is missing is reported, and
+the widget shows the other machines only. *+ Add a machine …* offers this computer again.
+
 ## Crashed containers
 
 A container that ends on its own while Meerkat watches is reported as crashed, with a card in the

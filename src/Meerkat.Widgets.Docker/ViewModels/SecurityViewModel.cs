@@ -153,7 +153,11 @@ public sealed partial class SecurityViewModel(
         // Every system the containers page shows gets its section here too, in the same order, whether its
         // images are scanned or not: the two pages are two views of the same systems.
         var settings = settingsSource.Current;
-        AddSource(sourceFactory(null, settings.Security.ScanLocalImages));
+        if (settings.WatchThisComputer)
+        {
+            AddSource(sourceFactory(null, settings.Security.ScanLocalImages));
+        }
+
         foreach (var host in settings.RemoteHosts)
         {
             AddSource(sourceFactory(host, host.ScanImages));

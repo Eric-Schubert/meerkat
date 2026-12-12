@@ -172,6 +172,52 @@ public sealed class DockerSettingsPageTests : IDisposable
         Assert.Equal("Normal", first.Get());
     }
 
+    [Fact]
+    public void ThisComputer_CanBeTakenOff_AndIsOfferedAgainWhereMachinesAreAdded()
+    {
+        var scanner = new CountingShells();
+        var page = new DockerSettingsPageViewModel(new DockerWidgetSettings(), shells: scanner);
+        var changes = 0;
+        page.Changed += (_, _) => changes++;
+        Assert.True(page.WatchThisComputer);
+        Assert.False(page.CanAddMachine);
+        Assert.Equal(1, scanner.Local);
+
+        page.RemoveThisComputerCommand.Execute(null);
+        Assert.False(page.ToSettings().WatchThisComputer);
+        Assert.True(page.CanAddMachine);
+        Assert.Null(page.AddMachineHint);
+        Assert.Equal(string.Empty, page.LocalScanner.Text);
+
+        page.IsPickerOpen = true;
+        page.AddThisComputerCommand.Execute(null);
+        Assert.True(page.ToSettings().WatchThisComputer);
+        Assert.False(page.IsPickerOpen);
+        Assert.False(page.CanAddMachine);
+        Assert.Equal(2, changes);
+
+        // A computer that was taken off is not asked for its scanner when the settings open.
+        var asked = scanner.Local;
+        _ = new DockerSettingsPageViewModel(new DockerWidgetSettings { WatchThisComputer = false }, shells: scanner);
+        Assert.Equal(asked, scanner.Local);
+    }
+
+    [Fact]
+    public void WithoutThisComputer_NothingIsOfferedThatIsAboutIt()
+    {
+        var (page, source) = Page(new DockerWidgetSettings { WatchThisComputer = false });
+        var options = page.Options;
+
+        Assert.False(Toggle(options, "Scan images").IsAvailable!());
+        Assert.False(Toggle(options, "Do not scan this computer on battery power").IsAvailable!());
+        Assert.False(Choice(options, "Report from").IsAvailable!());
+        Assert.False(source.Current.WatchThisComputer);
+
+        // Another option that is stored keeps the computer off.
+        Choice(options, "Refresh").Set("Fast");
+        Assert.False(source.Current.WatchThisComputer);
+    }
+
     private static WidgetChoiceOption Choice(IReadOnlyList<WidgetOption> options, string title) =>
         options.OfType<WidgetChoiceOption>().Single(option => option.Title == title);
 
@@ -422,6 +468,18 @@ public sealed class DockerSettingsPageTests : IDisposable
 
         public Task<IReadOnlyList<string>> ListAsync(CancellationToken cancellationToken) =>
             Failure is null ? Task.FromResult<IReadOnlyList<string>>(names) : Task.FromException<IReadOnlyList<string>>(Failure);
+    }
+
+    /// <summary>Counts what this computer is asked, which is how a scanner is looked for.</summary>
+    private sealed class CountingShells : IDockerShellFactory
+    {
+        private readonly FakeDockerShell _local = new();
+
+        public int Local => _local.Scripts.Count;
+
+        public IDockerShell ForLocal(Func<string?> distribution) => _local;
+
+        public IDockerShell ForHost(DockerHost host, string? password = null) => new FakeDockerShell();
     }
 
     private sealed class FailingInstaller : IImageScanner

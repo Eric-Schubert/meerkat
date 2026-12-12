@@ -110,6 +110,19 @@
             </ItemsControl>
         </ScrollViewer>
 
+        <!-- Neither this computer nor a machine: say where one is added instead of showing an empty page. -->
+        <StackPanel x:Name="NoSources" Grid.Row="1" Margin="8,4">
+            <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="False">
+                    <Binding Path="IsContainersTab" />
+                    <Binding Path="HasNoSources" />
+                </MultiBinding>
+            </StackPanel.IsVisible>
+            <TextBlock Text="No Docker to watch" FontWeight="SemiBold" FontSize="13" />
+            <TextBlock Text="Add this computer or a machine in the settings." TextWrapping="Wrap" Margin="0,4,0,10" />
+            <Button Content="Open settings" HorizontalAlignment="Left" Command="{Binding OpenSettingsCommand}" />
+        </StackPanel>
+
         <Panel x:Name="SecurityPage" Grid.Row="1" IsVisible="{Binding IsSecurityTab}">
             <views:SecurityView DataContext="{Binding Security}" />
         </Panel>

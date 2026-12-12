@@ -9,8 +9,8 @@ using Meerkat.Widgets.Docker.Settings;
 namespace Meerkat.Widgets.Docker.ViewModels;
 
 /// <summary>
-/// The Docker page: the local Docker instance, followed by the instances on other machines the
-/// user added. Each source polls on its own; this class adds them up for the shell.
+/// The Docker page: the local Docker instance, unless the user took it off, followed by the instances
+/// on other machines the user added. Each source polls on its own; this class adds them up for the shell.
 /// </summary>
 public sealed partial class DockerWidgetViewModel(
     IContainerProvider localProvider,
@@ -34,6 +34,10 @@ public sealed partial class DockerWidgetViewModel(
 
     [ObservableProperty]
     private string _summary = string.Empty;
+
+    /// <summary>True while the widget shows no Docker system at all: neither this computer nor a machine.</summary>
+    [ObservableProperty]
+    private bool _hasNoSources;
 
     /// <summary>Which of the two tabs of the page is shown: the containers or the scan of their images.</summary>
     [ObservableProperty]
@@ -71,8 +75,13 @@ public sealed partial class DockerWidgetViewModel(
 
         _isStarted = true;
         settingsSource.Changed += OnSettingsChanged;
-        AddSource(new ContainerSourceViewModel(localProvider, overlayState, overlayCommands, ContainerSourceOptions.ForLocal(settingsSource), timeProvider));
+        if (settingsSource.Current.WatchThisComputer)
+        {
+            AddSource(CreateLocalSource());
+        }
+
         AddRemoteSources();
+        UpdateHeadings();
         if (security is not null)
         {
             security.StatusChanged += OnSourceStatusChanged;
@@ -113,6 +122,9 @@ public sealed partial class DockerWidgetViewModel(
     [RelayCommand]
     private void ShowSecurity() => IsSecurityTab = true;
 
+    private ContainerSourceViewModel CreateLocalSource() =>
+        new(localProvider, overlayState, overlayCommands, ContainerSourceOptions.ForLocal(settingsSource), timeProvider);
+
     private void AddRemoteSources()
     {
         if (remoteProviderFactory is null)
@@ -131,12 +143,12 @@ public sealed partial class DockerWidgetViewModel(
         }
     }
 
-    private void AddSource(ContainerSourceViewModel source)
+    private void AddSource(ContainerSourceViewModel source, bool first = false)
     {
         source.IsExpanded = !settingsSource.Current.CollapsedSources.Contains(source.Id);
         source.StatusChanged += OnSourceStatusChanged;
         source.PropertyChanged += OnSourcePropertyChanged;
-        Sources.Add(source);
+        Sources.Insert(first ? 0 : Sources.Count, source);
         UpdateHeadings();
         source.Start();
     }
@@ -150,8 +162,10 @@ public sealed partial class DockerWidgetViewModel(
 
     private async void OnSettingsChanged(object? sender, EventArgs e)
     {
-        // Hosts may have been added, removed or changed; the local source reads its settings as it goes.
-        var removed = Sources.Where(source => source.IsRemote).ToList();
+        // Hosts may have been added, removed or changed; the local source reads its settings as it goes
+        // and only leaves when the user took this computer off.
+        var watchesLocal = settingsSource.Current.WatchThisComputer;
+        var removed = Sources.Where(source => source.IsRemote || !watchesLocal).ToList();
         foreach (var source in removed)
         {
             Sources.Remove(source);
@@ -162,6 +176,11 @@ public sealed partial class DockerWidgetViewModel(
         await Task.WhenAll(removed.Select(RemoveSourceAsync));
         if (_isStarted)
         {
+            if (watchesLocal && Sources.All(source => source.IsRemote))
+            {
+                AddSource(CreateLocalSource(), first: true);
+            }
+
             AddRemoteSources();
             UpdateHeadings();
             UpdateStatus();
@@ -228,6 +247,8 @@ public sealed partial class DockerWidgetViewModel(
         {
             source.ShowHeading = Sources.Count > 1;
         }
+
+        HasNoSources = Sources.Count == 0;
     }
 
     /// <summary>Adds up what the sources report, so that the shell sees one widget.</summary>
@@ -248,7 +269,12 @@ public sealed partial class DockerWidgetViewModel(
                 reporting.Max(source => source.Status!.Severity));
 
         Summary = Sources.Count == 1 ? Sources[0].Summary : reporting.Count == 0 ? string.Empty : $"{running} of {total} running";
-        SourceLabel = Sources.Count == 1 ? Sources[0].Label : $"{Sources.Count} sources";
+        SourceLabel = Sources.Count switch
+        {
+            0 => string.Empty,
+            1 => Sources[0].Label,
+            _ => $"{Sources.Count} sources",
+        };
         StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -69,7 +69,8 @@ public sealed class DockerSettingsPage : IWidgetSettings
             // The options are read when the settings open: from here on the page shows what is stored now.
             var page = _viewModel = CreateViewModel();
             var defaults = new DockerWidgetSettings();
-            bool Scans() => page.ScanLocalImages || page.Machines.Any(machine => machine.ScanImages);
+            bool ScansThisComputer() => page.WatchThisComputer && page.ScanLocalImages;
+            bool Scans() => ScansThisComputer() || page.Machines.Any(machine => machine.ScanImages);
 
             // What WSL knows may have changed; the next time the settings open it is offered.
             Distributions = LoadDistributionsAsync();
@@ -80,6 +81,7 @@ public sealed class DockerSettingsPage : IWidgetSettings
                 {
                     Title = "Scan images",
                     Hint = "Finds known vulnerabilities in the images of this computer, with Trivy. Other machines are set one by one above.",
+                    IsAvailable = () => page.WatchThisComputer,
                     Default = defaults.Security.ScanLocalImages,
                     Get = () => page.ScanLocalImages,
                     Set = value => page.ScanLocalImages = value,
@@ -101,7 +103,7 @@ public sealed class DockerSettingsPage : IWidgetSettings
                     IsAdvanced = true,
 
                     // Only where the Docker of this computer is reached through a distribution, and there is more than one to choose from.
-                    IsAvailable = () => page.OffersDistributionChoice && page.Distributions.Count > 1,
+                    IsAvailable = () => page.WatchThisComputer && page.OffersDistributionChoice && page.Distributions.Count > 1,
                     Choices = [.. page.Distributions.Select(option => new WidgetChoice(option.Name ?? DefaultDistributionId, option.DisplayName))],
                     Default = DefaultDistributionId,
                     Get = () => page.SelectedDistribution.Name ?? DefaultDistributionId,
@@ -154,7 +156,7 @@ public sealed class DockerSettingsPage : IWidgetSettings
                     Title = "Do not scan this computer on battery power",
                     Hint = "A scan takes processor time for a while.",
                     IsAdvanced = true,
-                    IsAvailable = () => page.ScanLocalImages,
+                    IsAvailable = ScansThisComputer,
                     Default = defaults.Security.SkipOnBattery,
                     Get = () => page.SkipOnBattery,
                     Set = value => page.SkipOnBattery = value,

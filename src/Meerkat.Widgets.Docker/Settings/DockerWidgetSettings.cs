@@ -192,6 +192,12 @@ public sealed class DockerWidgetSettings
     private const int MinimumLogLines = 100;
     private const int MaximumLogLines = 100_000;
 
+    /// <summary>
+    /// Whether the Docker of this computer is one of the systems the widget shows. On unless the user
+    /// takes it off: a computer without Docker would otherwise report an error for as long as it has none.
+    /// </summary>
+    public bool WatchThisComputer { get; set; } = true;
+
     /// <summary>WSL distribution name; null or empty uses the default distribution. Only used on Windows.</summary>
     public string? Distribution { get; set; }
 
