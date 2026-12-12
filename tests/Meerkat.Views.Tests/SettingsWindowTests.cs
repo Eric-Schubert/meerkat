@@ -877,6 +877,43 @@ public sealed class SettingsWindowTests : IDisposable
         window.Close();
     });
 
+    // The row of an installed plugin says what Meerkat found in its code: a word each, spelled out by "Details".
+    [Fact]
+    public Task TheRowOfAPlugin_SaysWhatItCanDo_AndSpellsItOutOnRequest() => Headless.Run(() =>
+    {
+        var root = Directory.CreateTempSubdirectory("meerkat-settings-").FullName;
+        Directory.CreateDirectory(Path.Combine(root, "Acme.Deploys"));
+
+        // The code of Meerkat itself stands in for that of a plugin: it does nearly all there is.
+        var code = Meerkat.Platform.Plugins.AssemblyInspection.Read(File.ReadAllBytes(typeof(PluginViewModel).Assembly.Location))!;
+        var found = Meerkat.Platform.Plugins.PluginFindings.Of("Acme.Deploys", new Dictionary<string, Meerkat.Platform.Plugins.AssemblyFacts> { ["Acme.Deploys.dll"] = code });
+        var plugin = new PluginViewModel(Assert.Single(new Meerkat.App.Plugins.PluginCatalog([root]).Plugins), found: found);
+        var (window, viewModel) = Show(plugins: [plugin]);
+
+        viewModel.SelectPlugins();
+        Headless.Settle(window);
+
+        var texts = Texts(window);
+        Assert.Contains("Starts programs", texts);
+        Assert.Contains("Reads notes", texts);
+        Assert.DoesNotContain("Uses files", texts);
+        Assert.Contains($"+ {plugin.QuietAbilities.Count} more · What Meerkat found", texts);
+        Assert.DoesNotContain("NEEDS YOUR TRUST", texts);
+        Picture(window, "plugin-abilities");
+
+        plugin.ToggleAbilitiesCommand.Execute(null);
+        Headless.Settle(window);
+
+        texts = Texts(window);
+        Assert.Contains("NEEDS YOUR TRUST", texts);
+        Assert.Contains("COMMON", texts);
+        Assert.Contains("Uses files", texts);
+        Assert.Contains("Hide", texts);
+        Assert.Contains(plugin.AbilitiesNote, texts);
+        Picture(window, "plugin-abilities-details");
+        window.Close();
+    });
+
     [Fact]
     public Task PluginsPage_ShowsWhatIsInstalled_WhereNoRegistryWasHandedOver() => Headless.Run(() =>
     {
@@ -1706,7 +1743,7 @@ public sealed class SettingsWindowTests : IDisposable
     });
 
     [Fact]
-    public Task APlugin_IsInstalledFromTheList_ByOneClick() => Headless.Run(() =>
+    public Task APlugin_IsInstalledFromTheList_OnceItsQuestionIsAnswered() => Headless.Run(() =>
     {
         var root = Directory.CreateTempSubdirectory("meerkat-settings-").FullName;
         using var zipped = new MemoryStream();
@@ -1733,10 +1770,31 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.Contains("1.4.0", Texts(window));
         var install = Assert.Single(window.Visible<Button>(), button => button.Content as string == "Install");
 
-        // Nothing asks first: nothing of the plugin runs before the restart, and until then it can be undone.
+        // It is fetched and looked into, and Meerkat asks before anything is put in place. This one is no
+        // assembly, so Meerkat says that it could not look.
         window.Click(install);
         Headless.Settle(window);
 
+        var question = window.FindControl<Border>("PluginQuestion")!;
+        Assert.True(question.IsEffectivelyVisible);
+        Assert.Contains("Install “Deploys”?", Texts(window));
+        Assert.Contains("Meerkat could not check its code, so it cannot say what this plugin can do.", Texts(window));
+        Assert.Contains("Plugins run with your rights. Install only plugins you trust.", Texts(window));
+        Assert.Empty(installer.Staged());
+        Picture(window, "question");
+
+        window.Click(window.FindControl<Button>("QuestionCancel")!);
+        Headless.Settle(window);
+
+        Assert.False(question.IsEffectivelyVisible);
+        Assert.Empty(installer.Staged());
+
+        window.Click(window.ButtonWith("Install"));
+        Headless.Settle(window);
+        window.Click(window.FindControl<Button>("QuestionConfirm")!);
+        Headless.Settle(window);
+
+        Assert.False(question.IsEffectivelyVisible);
         Assert.Equal(["Acme.Deploys"], installer.Staged());
         Assert.Contains("Is installed when Meerkat restarts.", Texts(window));
         Assert.DoesNotContain(window.Visible<Button>(), button => button.Content as string == "Install");

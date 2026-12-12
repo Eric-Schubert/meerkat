@@ -59,6 +59,48 @@ public sealed class PluginFindingsTests : IDisposable
         Assert.Null(new PluginInstaller(new Downloads(zip), waiting).InstalledFindings(Sample));
     }
 
+    // What told Meerkat so is said by type, with members a reader knows, and apart for the libraries a plugin ships.
+    [Fact]
+    public void WhatWasFound_IsNamedByType_WithoutAccessorsAndConstructors()
+    {
+        var own = new AssemblyFacts("Acme", new Version(1, 0), new Dictionary<string, Version>(), new HashSet<string>
+        {
+            "System.Diagnostics.Process", "System.Diagnostics.Process..ctor", "System.Diagnostics.Process.Start",
+            "System.Diagnostics.Process.get_ExitCode", "System.Diagnostics.Process.add_Exited", "System.Diagnostics.Process.Kill",
+            "System.Diagnostics.Process.WaitForExitAsync", "System.Diagnostics.ProcessStartInfo", "System.Diagnostics.ProcessStartInfo.set_FileName",
+        }, new HashSet<string>());
+        var library = new AssemblyFacts("Lib", new Version(1, 0), new Dictionary<string, Version>(), new HashSet<string>
+        {
+            "System.Runtime.Loader.AssemblyLoadContext", "System.Runtime.Loader.AssemblyLoadContext.LoadFromAssemblyPath",
+        }, new HashSet<string>());
+
+        var found = PluginAbilities.Of(PluginFindings.Of("Acme", new Dictionary<string, AssemblyFacts> { ["Acme.dll"] = own, ["Lib.dll"] = library }));
+
+        // The type the ability rests on, three of its members, and the rest as a number; where it was found is its own word.
+        var programs = found.Single(ability => ability.Ability.Id == "programs");
+        Assert.Equal(new AbilitySource("Plugin", "Process", " · Kill, Start, WaitForExitAsync", " and 2 more · 1 more type"), Assert.Single(programs.Sources));
+        Assert.Equal("Process · Kill, Start, WaitForExitAsync and 2 more · 1 more type", programs.Evidence);
+        Assert.Contains("System.Diagnostics.ProcessStartInfo · set_FileName", programs.Full, StringComparison.Ordinal);
+
+        var loads = found.Single(ability => ability.Ability.Id == "loads-code");
+        Assert.Equal(new AbilitySource("Library", "AssemblyLoadContext", " · LoadFromAssemblyPath", " · in Lib.dll"), Assert.Single(loads.Sources));
+    }
+
+    // The store of secrets is one for all of Meerkat, so who is handed it can read more than its own.
+    [Fact]
+    public void ThePluginThatIsHandedTheSecretStore_IsSaidToReadEverySecret_NotTheAccounts()
+    {
+        var own = new AssemblyFacts("Acme", new Version(1, 0), new Dictionary<string, Version>(), new HashSet<string>
+        {
+            "Meerkat.Abstractions.IWidgetSecretStore", "Meerkat.Abstractions.IWidgetSecretStore.Read",
+        }, new HashSet<string>());
+
+        var found = PluginAbilities.Of(PluginFindings.Of("Acme", new Dictionary<string, AssemblyFacts> { ["Acme.dll"] = own }));
+
+        var ability = Assert.Single(found);
+        Assert.Equal(("Reads all secrets", true), (ability.Ability.Chip, ability.Ability.IsSensitive));
+    }
+
     private static string SampleFolder() => Path.Combine(AppContext.BaseDirectory, "plugins", Sample);
 
     private static byte[] SampleZip()

@@ -11,6 +11,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Before a plugin from the list is installed, Meerkat says what it can do. *Install* fetches the
+  plugin and reads from its code, without running any of it, what it reaches for: your accounts,
+  your machines over SSH, your notes, starting programs, native code, the network, files. Nothing
+  is put in place before you say so. An update asks only when the new version can do more than the
+  one you have. This holds for a plugin of any list, also one of your team.
 - Linux and macOS: Meerkat looks for new versions, as it does on Windows, and shows the hint, the dot
   on the tray icon and the release notes. It does not install the new version there; it downloads
   the archive or the disk image that fits your copy, verifies it, and puts it into your folder for
