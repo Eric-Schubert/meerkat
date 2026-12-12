@@ -45,6 +45,11 @@ The section of a version becomes the text of its GitHub release and is what Meer
   where a build from the source was once copied into the folder; Meerkat then said "Updates are
   unavailable in this build" and never looked for a new version. Whether Meerkat can update itself
   is now asked of the program and not of its folder, and the setup removes such a file.
+- Git: a workflow run on GitHub that failed is no longer listed, and no longer turns the status
+  red, once a later run of the same workflow took its place on the branch. With *Only runs I
+  triggered* Meerkat did not see the run that someone else started afterwards, so a failure of
+  yours stayed in the list although the branch had long been green again. And a workflow that was
+  renamed counted as a new one, which left its last failure under the old name in the list.
 - The status bar stays under the pointer when it is dragged onto a monitor that is scaled
   differently. It could end up more than a hundred pixels away from it, the further from the top
   left corner of that monitor it crossed, the more.
