@@ -11,6 +11,12 @@ The section of a version becomes the text of its GitHub release and is what Meer
 
 ### Added
 
+- Linux and macOS: Meerkat looks for new versions, as it does on Windows, and shows the hint, the dot
+  on the tray icon and the release notes. It does not install the new version there; it downloads
+  the archive or the disk image that fits your copy, verifies it, and puts it into your folder for
+  downloads. *Show the download* in the panel and on the *About* page brings you to it. Until now
+  the *About* page said there that only the single-file releases can update themselves, and a new
+  release was never mentioned.
 - A pin on the status bar, beside the gear, says whether Meerkat stays in front of other windows.
   Click it and other windows can cover the status bar and the panel; click it again and both are
   kept in front, as they were until now. The same switch is in the settings under *General*, as
